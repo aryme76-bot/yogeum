@@ -448,7 +448,7 @@
           <li>500M 이상 + 스카이라이프 가입 시, 직전 통신사가 <b>KT였으면 -10만원</b></li>
           <li>1개월 만기 : <b>55만원</b></li>
           <li>2개월 만기 (2개월 이상 만기 되는 부분도 사은품 동일) : <b>60만원</b>(이중요금 포함)</li>
-          <li>유심동판시 — 결합필수(인터넷+TV+유심) 결합 필수(미결합시 실적 제외)</li>
+          <li><b>유심동판시 — 결합필수(인터넷+TV+유심) 결합 필수(미결합시 실적 제외)</b></li>
           <!-- <li>LG 와이파이요금제 <b>단독은 가능</b>, <b>와이파이500+실속형(TV)만 판매 가능</b> — 와이파이(500M)+실속형(TV) = <b>OSS 가능 +5만원</b></li> -->
           <!-- <li><b>이중요금지원 진행은 2개월부터 가능</b> (KT 전환건 포함) — 1개월 만기건은 (이중요금포함)</li> -->
           <!-- <li>100M 결합: 만기일 상관없이 3사(LG·SK·KT) 통일 — 이중요금포함 35만원</li> -->
@@ -505,7 +505,7 @@ var REQUEST_FORM = false;
   var rateModeSeg = el("rateModeSeg");
   var carriersEl = el("carriers");
 
-  var state = { channel: 0, carrier: "all", q: "", speed: "all", rateMode: "normal" };
+  var state = { channel: 0, carrier: "all", q: "", speed: "all", rateMode: "m0" };
   var speedsEl = el("speeds");
 
   var MONTH_TIERS = [1, 2];
@@ -552,9 +552,7 @@ var REQUEST_FORM = false;
   /* ---- 요금표 모드 세그먼트 (일반요금표 / 1~4개월 만기) ---- */
   function buildRateModeSeg() {
     rateModeSeg.innerHTML = "";
-    var items = [{ key: "normal", label: "일반 요금표" }].concat(
-      MONTH_TIERS.map(function (m, i) { return { key: "m" + i, label: maturityLabel(m) + " 만기" }; })
-    );
+    var items = MONTH_TIERS.map(function (m, i) { return { key: "m" + i, label: maturityLabel(m) + " 만기" }; });
     items.forEach(function (it) {
       var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === it.key), text: it.label });
       b.addEventListener("click", function () {
@@ -571,7 +569,7 @@ var REQUEST_FORM = false;
   buildRateModeSeg();
 
   /* ---- 채널 세그먼트 ---- */
-  if (RATES.channels.length < 2) channelSeg.hidden = true;
+  if (state.rateMode !== "normal" || RATES.channels.length < 2) channelSeg.hidden = true;
   RATES.channels.forEach(function (ch, i) {
     var b = h("button", { type: "button", "aria-pressed": String(i === state.channel), text: ch.name });
     b.addEventListener("click", function () {
