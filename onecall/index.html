@@ -544,6 +544,7 @@ var REQUEST_FORM = false;
   function shortName(name) { return name.replace(/\s*\([\d\-]+\)\s*$/, ""); }
   function activeChannelsArr() {
     if (state.rateMode === "normal") return RATES.channels;
+    if (state.channel === 1 && RATES.channels[1]) return [RATES.channels[1]];
     return [MATURITY_TABLES.channels[Number(state.rateMode.slice(1))]];
   }
   function channel() {
@@ -562,7 +563,7 @@ var REQUEST_FORM = false;
         state.channel = 0; state.speed = "all";
         Array.prototype.forEach.call(rateModeSeg.children, function (c) { c.setAttribute("aria-pressed", "false"); });
         b.setAttribute("aria-pressed", "true");
-        channelSeg.hidden = state.rateMode !== "normal" || RATES.channels.length < 2;
+        channelSeg.hidden = RATES.channels.length < 2;
         render();
       });
       rateModeSeg.appendChild(b);
@@ -571,11 +572,12 @@ var REQUEST_FORM = false;
   buildRateModeSeg();
 
   /* ---- 채널 세그먼트 ---- */
-  if (state.rateMode !== "normal" || RATES.channels.length < 2) channelSeg.hidden = true;
+  if (RATES.channels.length < 2) channelSeg.hidden = true;
   RATES.channels.forEach(function (ch, i) {
     var b = h("button", { type: "button", "aria-pressed": String(i === state.channel), text: ch.name });
     b.addEventListener("click", function () {
       state.channel = i;
+      state.carrier = "all"; state.speed = "all";
       Array.prototype.forEach.call(channelSeg.children, function (c, j) { c.setAttribute("aria-pressed", String(j === i)); });
       render();
     });
