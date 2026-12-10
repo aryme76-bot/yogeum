@@ -451,6 +451,7 @@
           <li><b style="color:#dc2626; font-size:1.15em;">유심동판시 — 결합필수(인터넷+TV+유심) 결합 필수(미결합시 실적 제외)</b></li>
           <li><b style="color:#dc2626;">SK는 OSS 필수 진행</b></li>
           <li><b style="color:#dc2626;">LG는 OSS 필수 진행</b></li>
+          <li><b style="color:#dc2626;">결합금액(휴대폰 결합시 적용금액)</b><br>LG : 참쉬운 결합 · SK : 요가결 · KT : 총액결합<br>기준이므로 다른 결합시에는 적용이 안되니 상담시 참고 해주세요</li>
           <!-- <li>LG 와이파이요금제 <b>단독은 가능</b>, <b>와이파이500+실속형(TV)만 판매 가능</b> — 와이파이(500M)+실속형(TV) = <b>OSS 가능 +5만원</b></li> -->
           <!-- <li><b>이중요금지원 진행은 2개월부터 가능</b> (KT 전환건 포함) — 1개월 만기건은 (이중요금포함)</li> -->
           <!-- <li>100M 결합: 만기일 상관없이 3사(LG·SK·KT) 통일 — 이중요금포함 35만원</li> -->
@@ -716,7 +717,7 @@ var REQUEST_FORM = false;
       var hideGift = state.rateMode === "normal";
       var headCells = [
         h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }),
-        h("th", { text: "월요금" }), h("th", { text: "결합금액" })
+        h("th", { text: "월요금" }), h("th", { html: "결합금액<br><small style=\"font-weight:400\">(휴대폰결합금액)</small>" })
       ];
       if (!hideGift) headCells.push(h("th", { text: "사은품 총" }), h("th", { class: "l", text: "구성 (만원)" }));
       var thead = h("thead", null, [h("tr", null, headCells)]);
