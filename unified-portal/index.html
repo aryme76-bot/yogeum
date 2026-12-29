@@ -73,6 +73,23 @@
   .global-notice { background: var(--warn-soft); border: 1.5px solid var(--warn); border-radius: 10px; padding: 12px 16px; }
   .global-notice ul { margin: 0; padding-left: 18px; }
   .global-notice li { color: var(--warn); font-weight: 800; font-size: 14.5px; line-height: 1.6; }
+  .global-notice ul.notice-sub { padding-left: 16px; margin-top: 2px; }
+  .global-notice ul.notice-sub li { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+  .policy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px 15px 15px; }
+  .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .pcard h4 { font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; margin: 0; }
+  .pcard h4 small { font-weight: 500; color: var(--ink-3); }
+  .pcard .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; align-items: baseline; margin: 0; }
+  .pcard .kv dt { color: var(--ink-2); margin: 0; }
+  .pcard .kv dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pcard .kv dd.sum, .pcard .kv dt.sum { border-top: 1px solid var(--line); padding-top: 3px; font-weight: 700; }
+  .pcard-note { font-size: 11.5px; color: var(--ink-3); border-top: 1px dashed var(--line); padding-top: 4px; }
+  .pcard.caution { border-color: var(--warn); }
+  .pcard.caution h4 { color: var(--warn); }
+  .pnotes { margin: 0; padding-left: 16px; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
+  .pnotes li::marker { color: var(--warn); }
+  .pnotes.plain li::marker { color: var(--ink-3); }
+  .pnotes li.extra { font-weight: 700; color: var(--warn); }
 
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .list { display: flex; flex-direction: column; gap: 10px; }
@@ -388,16 +405,38 @@
   }
 
   function giftParts(g) {
-    var parts = (g && g.parts) || [];
+    g = g || {};
+    var parts = g.parts || [];
     var td = h("td", { class: "parts" });
     parts.forEach(function (p, i) {
       if (i) td.appendChild(h("i", { text: "+" }));
       td.appendChild(document.createTextNode(p[0] + " "));
       td.appendChild(h("b", { text: String(p[1]) }));
     });
-    if (!parts.length) td.appendChild(document.createTextNode((g && g.raw) || "-"));
-    else if (g.tags && g.tags.length) td.appendChild(h("span", { class: "tags", text: g.tags.join(" · ") }));
+    if (!parts.length) td.appendChild(document.createTextNode(g.raw || "-"));
+    else if (g.tags && g.tags.length) {
+      var ossTags = g.tags.filter(function (t) { return /OSS/.test(t); });
+      var normalTags = g.tags.filter(function (t) { return !/OSS/.test(t); });
+      if (normalTags.length) td.appendChild(h("span", { class: "tags", text: normalTags.join(" · ") }));
+      ossTags.forEach(function (t) { td.appendChild(h("span", { class: "tags", style: "color:#dc2626;font-weight:800;", text: t })); });
+    }
     return td;
+  }
+
+  function renderNoticeList(notices) {
+    var ul = h("ul");
+    var sub = null;
+    notices.forEach(function (n) {
+      var m = /^-\s*(.*)$/.exec(n);
+      if (m) {
+        if (!sub) { sub = h("ul", { class: "notice-sub" }); if (ul.lastChild) ul.lastChild.appendChild(sub); }
+        sub.appendChild(h("li", { text: m[1] }));
+      } else {
+        ul.appendChild(h("li", { text: n }));
+        sub = null;
+      }
+    });
+    return ul;
   }
 
   function renderSimTable(c) {
@@ -425,7 +464,7 @@
     var products = c.products || [];
     if (speedFilter && speedFilter !== "all") products = products.filter(function (p) { return speedOf(p.name).label === speedFilter; });
     sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: products.length + "종" })]));
-    var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", { text: "결합금액" }), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
+    var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
     var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
     var tb = h("tbody");
     products.forEach(function (p, pIdx) {
@@ -452,6 +491,52 @@
     });
     tbl.appendChild(tb);
     sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
+    var p2 = c.policy;
+    if (p2) {
+      var policy = h("div", { class: "policy" });
+      if (p2.install) {
+        policy.appendChild(h("div", { class: "pcard" }, [
+          h("h4", null, ["설치비", h("small", { text: (p2.installLabel || "").replace("설치비", "").trim() })]),
+          h("dl", { class: "kv" }, [
+            h("dt", { text: p2.install.labels[0] }), h("dd", { text: won(p2.install.single) }),
+            h("dt", { text: p2.install.labels[1] }), h("dd", { text: won(p2.install.it) }),
+            h("dt", { text: p2.install.labels[2] }), h("dd", { text: won(p2.install.itt) })
+          ])
+        ]));
+      }
+      if (p2.extraTv) {
+        policy.appendChild(h("div", { class: "pcard" }, [
+          h("h4", null, ["추가 TV", h("small", { text: (p2.extraTvLabel || "").replace("추가티비", "").trim() })]),
+          h("dl", { class: "kv" }, [
+            h("dt", { text: "기본료" }), h("dd", { text: won(p2.extraTv.base) }),
+            h("dt", { text: "셋탑 (" + p2.extraTv.stbLabel + ")" }), h("dd", { text: won(p2.extraTv.stb) }),
+            h("dt", { class: "sum", text: "월 금액" }), h("dd", { class: "sum", text: won(p2.extraTv.monthly) })
+          ])
+        ]));
+      }
+      if (p2.stbRental) {
+        var stbDl = [];
+        p2.stbRental.items.forEach(function (it) { stbDl.push(h("dt", { text: it.name })); stbDl.push(h("dd", { text: won(it.price) })); });
+        var stbChildren = [
+          h("h4", null, ["셋탑박스 임대료", h("small", { text: p2.stbRental.sub || "" })]),
+          h("dl", { class: "kv" }, stbDl)
+        ];
+        if (p2.stbRental.note) stbChildren.push(h("div", { class: "pcard-note", text: p2.stbRental.note }));
+        policy.appendChild(h("div", { class: "pcard" }, stbChildren));
+      }
+      if (/^KT/.test(c.name) && ((p2.notes || []).length || (p2.extra || []).length)) {
+        var ul = h("ul", { class: "pnotes" });
+        (p2.notes || []).forEach(function (n) { ul.appendChild(h("li", { text: n })); });
+        (p2.extra || []).forEach(function (n) { ul.appendChild(h("li", { class: "extra", text: n })); });
+        policy.appendChild(h("div", { class: "pcard caution" }, [h("h4", { text: "가입 조건 · 주의" }), ul]));
+      } else if ((p2.notes || []).length || (p2.extra || []).length) {
+        var ul2 = h("ul", { class: "pnotes plain" });
+        (p2.notes || []).forEach(function (n) { ul2.appendChild(h("li", { text: n })); });
+        (p2.extra || []).forEach(function (n) { ul2.appendChild(h("li", { class: "extra", text: n })); });
+        policy.appendChild(h("div", { class: "pcard" }, [h("h4", { text: "가입 조건 · 안내" }), ul2]));
+      }
+      if (policy.children.length) sec.appendChild(policy);
+    }
     return sec;
   }
 
@@ -485,7 +570,7 @@
     var notices = (ch.notices || data.notices || []);
     if (notices.length) {
       noticeEl.hidden = false;
-      noticeEl.appendChild(h("ul", null, notices.map(function (n) { return h("li", { text: n }); })));
+      noticeEl.appendChild(renderNoticeList(notices));
     }
     carriers.forEach(function (c, i) {
       if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
