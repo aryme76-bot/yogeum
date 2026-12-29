@@ -402,14 +402,34 @@
 
   function isAdmin() { return state.profile && state.profile.role === "admin"; }
   function isLeadOrAdmin() { return state.profile && (state.profile.role === "teamlead" || state.profile.role === "admin"); }
+  function subChannelsFor(topChannel) {
+    if (topChannel === "cpa" && state.ratesCpa && state.ratesCpa.channels) return state.ratesCpa.channels;
+    if (topChannel === "oncall" && state.ratesOncall && state.ratesOncall.channels) return state.ratesOncall.channels;
+    return null;
+  }
+  function channelPermEntries() {
+    var out = [];
+    TOP_CHANNELS.forEach(function (c) {
+      var topChannel = c[0], topLabel = c[1];
+      var subs = subChannelsFor(topChannel);
+      if (subs && subs.length) {
+        subs.forEach(function (sc) {
+          out.push({ key: "tab_" + topChannel + "_" + sc.key, label: topLabel + " · " + sc.name + " 탭 보기", topChannel: topChannel });
+        });
+      } else {
+        out.push({ key: "tab_" + topChannel, label: topLabel + " 탭 보기", topChannel: topChannel });
+      }
+    });
+    return out;
+  }
   function defaultPerms(role) {
     var d = {
       priceEdit: role === "admin",
       accountManage: role === "admin",
       historyView: role === "admin" || role === "teamlead"
     };
-    TOP_CHANNELS.forEach(function (c) {
-      d["tab_" + c[0]] = (c[0] === "multiline" || c[0] === "corp")
+    channelPermEntries().forEach(function (e) {
+      d[e.key] = (e.topChannel === "multiline" || e.topChannel === "corp")
         ? (role === "admin" || role === "sales" || role === "teamlead")
         : true;
     });
@@ -481,7 +501,12 @@
     b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all"; renderTopChannelSeg(); renderRatesView(); });
     topChannelSeg.appendChild(b);
   });
-  function topChannelVisible(key) { return hasPerm("tab_" + key); }
+  function topChannelVisible(key) {
+    var subs = subChannelsFor(key);
+    if (subs && subs.length) return subs.some(function (sc) { return hasPerm("tab_" + key + "_" + sc.key); });
+    return hasPerm("tab_" + key);
+  }
+  function subChannelVisible(topChannel, subKey) { return hasPerm("tab_" + topChannel + "_" + subKey); }
   function renderTopChannelSeg() {
     if (!topChannelVisible(state.topChannel)) {
       var fallback = TOP_CHANNELS.filter(function (c) { return topChannelVisible(c[0]); })[0];
@@ -694,9 +719,17 @@
       box.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." }));
       return;
     }
-    if (state.subChannel >= data.channels.length) state.subChannel = 0;
-    if (data.channels.length > 1) {
-      data.channels.forEach(function (sc, i) {
+    var applySubPerm = state.topChannel === "cpa" || (state.topChannel === "oncall" && state.rateMode === "normal");
+    var idxList = data.channels.map(function (_, i) { return i; });
+    if (applySubPerm) idxList = idxList.filter(function (i) { return subChannelVisible(state.topChannel, data.channels[i].key); });
+    if (!idxList.length) {
+      box.appendChild(h("div", { class: "empty", text: "열람 권한이 있는 채널이 없습니다." }));
+      return;
+    }
+    if (idxList.indexOf(state.subChannel) === -1) state.subChannel = idxList[0];
+    if (idxList.length > 1) {
+      idxList.forEach(function (i) {
+        var sc = data.channels[i];
         var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.subChannel === i), text: sc.name });
         b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = "all"; state.ratesSpeed = "all"; renderRatesView(); });
         subSeg.appendChild(b);
@@ -1387,15 +1420,19 @@
       box.appendChild(row);
     });
   }
-  var PERM_LABELS = { priceEdit: "단가 수정", accountManage: "계정 관리", historyView: "변경 이력 열람" };
-  var PERM_KEYS = TOP_CHANNELS.map(function (c) { PERM_LABELS["tab_" + c[0]] = c[1] + " 탭 보기"; return "tab_" + c[0]; })
-    .concat(["priceEdit", "accountManage", "historyView"]);
-  (function buildPermGrid() {
-    var host = el("n-perms");
-    PERM_KEYS.forEach(function (k) {
-      host.appendChild(h("label", { class: "chk-inline" }, [h("input", { type: "checkbox", id: "perm-" + k }), document.createTextNode(" " + PERM_LABELS[k])]));
+  var PERM_KEYS = [];
+  function buildPermGrid() {
+    var entries = channelPermEntries().concat([
+      { key: "priceEdit", label: "단가 수정" },
+      { key: "accountManage", label: "계정 관리" },
+      { key: "historyView", label: "변경 이력 열람" }
+    ]);
+    PERM_KEYS = entries.map(function (e) { return e.key; });
+    var host = el("n-perms"); host.innerHTML = "";
+    entries.forEach(function (e) {
+      host.appendChild(h("label", { class: "chk-inline" }, [h("input", { type: "checkbox", id: "perm-" + e.key }), document.createTextNode(" " + e.label)]));
     });
-  })();
+  }
   function fillPermChecks(perms) { PERM_KEYS.forEach(function (k) { el("perm-" + k).checked = !!perms[k]; }); }
   function readPermChecks() { var o = {}; PERM_KEYS.forEach(function (k) { o[k] = el("perm-" + k).checked; }); return o; }
   el("n-role").addEventListener("change", function () { fillPermChecks(defaultPerms(el("n-role").value)); });
@@ -1406,6 +1443,7 @@
     el("acctDialogTitle").textContent = "계정 추가";
     el("n-id-field").hidden = false; el("n-pw-field").hidden = false;
     el("n-id").required = true; el("n-pw").required = true;
+    buildPermGrid();
     fillPermChecks(defaultPerms(el("n-role").value));
     el("acctDialog").showModal();
   });
@@ -1418,6 +1456,7 @@
     el("n-name").value = a.name || "";
     el("n-team").value = a.team || "";
     el("n-role").value = a.role || "counselor";
+    buildPermGrid();
     fillPermChecks(Object.assign({}, defaultPerms(a.role), a.perms || {}));
     el("acctDialog").showModal();
   }
