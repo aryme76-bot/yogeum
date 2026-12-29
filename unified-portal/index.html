@@ -168,7 +168,14 @@
   .qc-tvslot select, .qc-tvslot input { font: inherit; font-weight: 700; font-size: 13px; padding: 5px 8px; border: 2px solid #e4e6ea; border-radius: 7px; background: #fff; }
   .qc-tvslot input { width: 64px; text-align: right; }
   .qc-export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  #feeCalc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; margin-top: 14px; }
+  .fc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; margin-top: 4px; }
+  .fc-back { margin-bottom: 12px; }
+  .carrier-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+  .carrier-card { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px 10px; background: var(--surface); }
+  .carrier-card.on { border-color: var(--accent); background: var(--accent-soft, #e1f0ee); }
+  .clogo-btn { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 2px 4px; font-weight: 700; font-size: 13.5px; color: var(--ink); }
+  .clogo-badge { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: -.02em; }
+  .ccalc-btn { white-space: nowrap; }
   .fc-steps { display: flex; flex-direction: column; gap: 12px; }
   .fc-step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   .fc-step h3 { font-size: 13px; font-weight: 700; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0; }
@@ -225,7 +232,7 @@
   .fc-rrow.minus span:last-child { color: var(--warn, #b4451f); }
   .fc-result .empty { color: var(--ink-3); font-size: 14px; padding: 8px 0; }
   @media (max-width: 860px) {
-    #feeCalc { grid-template-columns: 1fr; }
+    .fc-grid { grid-template-columns: 1fr; }
     .fc-result { position: static; }
   }
   @media print {
@@ -322,7 +329,6 @@
     <section class="view" id="view-rates">
       <div class="seg" id="topChannelSeg"></div>
       <div class="seg" id="rateModeSeg" hidden></div>
-      <div class="seg" id="feeCalcToggle" hidden></div>
       <div class="ctabs" id="subChannelSeg"></div>
       <div class="ctabs" id="ctabs"></div>
       <div class="speed-row" id="speedsLive"></div>
@@ -517,7 +523,7 @@
     rateMode: "normal", // oncall only: normal, m0, m1, m2, m3
     ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null, ratesMultiline: null, ratesCorp: null,
     mlCarrier: "kt", corpCarrier: "lg", quoteInputs: {},
-    ratesCarrier: "all", subChannel: 0, ratesSpeed: "all", feeCalcMode: false,
+    ratesCarrier: null, subChannel: 0, ratesSpeed: "all", feeCalcMode: false, showOldMaturity: false,
     accounts: [], requests: [], history: []
   };
 
@@ -620,7 +626,7 @@
   var topChannelSeg = el("topChannelSeg");
   TOP_CHANNELS.forEach(function (pair) {
     var b = h("button", { type: "button", "aria-pressed": String(state.topChannel === pair[0]), text: pair[1] });
-    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all"; state.feeCalcMode = false; renderTopChannelSeg(); renderRatesView(); });
+    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = null; state.subChannel = 0; state.ratesSpeed = "all"; state.feeCalcMode = false; renderTopChannelSeg(); renderRatesView(); });
     topChannelSeg.appendChild(b);
   });
   function topChannelVisible(key) {
@@ -640,17 +646,29 @@
       b.setAttribute("aria-pressed", String(key === state.topChannel));
     });
     el("rateModeSeg").hidden = state.topChannel !== "oncall";
+    renderRateModeSeg();
   }
   var rateModeSeg = el("rateModeSeg");
-  [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]].forEach(function (pair) {
-    var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === pair[0]), text: pair[1] });
-    b.addEventListener("click", function () {
-      state.rateMode = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all"; state.feeCalcMode = false;
-      Array.prototype.forEach.call(rateModeSeg.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+  var RATE_MODES = [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]];
+  function renderRateModeSeg() {
+    rateModeSeg.innerHTML = "";
+    RATE_MODES.forEach(function (pair) {
+      if ((pair[0] === "m2" || pair[0] === "m3") && !state.showOldMaturity) return;
+      var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === pair[0]), text: pair[1] });
+      b.addEventListener("click", function () {
+        state.rateMode = pair[0]; state.ratesCarrier = null; state.subChannel = 0; state.ratesSpeed = "all"; state.feeCalcMode = false;
+        renderRatesView();
+      });
+      rateModeSeg.appendChild(b);
+    });
+    var toggle = h("button", { type: "button", class: "btn small", style: "margin-left:6px", text: state.showOldMaturity ? "3~4개월 만기 숨기기" : "3~4개월 만기 보기" });
+    toggle.addEventListener("click", function () {
+      state.showOldMaturity = !state.showOldMaturity;
+      if (!state.showOldMaturity && (state.rateMode === "m2" || state.rateMode === "m3")) state.rateMode = "normal";
       renderRatesView();
     });
-    rateModeSeg.appendChild(b);
-  });
+    rateModeSeg.appendChild(toggle);
+  }
 
   function subscribeRates() {
     db.collection("rates").doc("cpa").onSnapshot(function (snap) { state.ratesCpa = snap.exists ? snap.data() : null; renderRatesView(); });
@@ -901,7 +919,6 @@
     renderTopChannelSeg();
     var isQuoteCalc = state.topChannel === "multiline" || state.topChannel === "corp";
     var feeCalcEligible = (state.topChannel === "cpa" || state.topChannel === "oncall") && (state.topChannel !== "oncall" || state.rateMode === "normal");
-    renderFeeCalcToggle(feeCalcEligible);
     var isFeeCalc = feeCalcEligible && state.feeCalcMode;
     el("subChannelSeg").hidden = isQuoteCalc || isFeeCalc;
     el("ctabs").hidden = isQuoteCalc || isFeeCalc;
@@ -914,7 +931,7 @@
     if (isFeeCalc) { renderFeeCalcView(); return; }
     var data = currentChannelsObj();
     var subSeg = el("subChannelSeg"); subSeg.innerHTML = "";
-    var ctabs = el("ctabs"); ctabs.innerHTML = "";
+    var ctabs = el("ctabs"); ctabs.innerHTML = ""; ctabs.className = "ctabs";
     var box = el("carriers"); box.innerHTML = "";
     var noticeEl = el("globalNotice"); noticeEl.innerHTML = ""; noticeEl.hidden = true;
     if (!data || !data.channels || !data.channels.length) {
@@ -933,43 +950,77 @@
       idxList.forEach(function (i) {
         var sc = data.channels[i];
         var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.subChannel === i), text: sc.name });
-        b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = "all"; state.ratesSpeed = "all"; renderRatesView(); });
+        b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = null; state.ratesSpeed = "all"; renderRatesView(); });
         subSeg.appendChild(b);
       });
     }
     var ch = data.channels[state.subChannel];
     var carriers = ch.carriers || [];
-    var items = [{ key: "all", label: "전체" }].concat(carriers.map(function (c, i) { return { key: String(i), label: shortName(c.name) }; }));
-    items.forEach(function (it) {
-      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.ratesCarrier === it.key), text: it.label });
-      b.addEventListener("click", function () { state.ratesCarrier = it.key; state.ratesSpeed = "all"; renderRatesView(); });
-      ctabs.appendChild(b);
-    });
     var notices = (ch.notices || data.notices || []);
     if (notices.length) {
       noticeEl.hidden = false;
       noticeEl.appendChild(renderNoticeList(notices));
     }
-    var visibleCarriers = carriers.filter(function (c, i) { return state.ratesCarrier === "all" || state.ratesCarrier === String(i); });
-    renderSpeedChips(el("speedsLive"), visibleCarriers, state.ratesSpeed, function (speed) { state.ratesSpeed = speed; renderRatesView(); });
+    if (ch.type === "sim") {
+      // 유심 채널은 기존처럼 "전체" 비교 보기를 유지
+      var items = [{ key: "all", label: "전체" }].concat(carriers.map(function (c, i) { return { key: String(i), label: shortName(c.name) }; }));
+      items.forEach(function (it) {
+        var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.ratesCarrier === it.key), text: it.label });
+        b.addEventListener("click", function () { state.ratesCarrier = it.key; renderRatesView(); });
+        ctabs.appendChild(b);
+      });
+      carriers.forEach(function (c, i) {
+        if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
+        box.appendChild(renderCarrierTable(null, state.subChannel, i, c, "all"));
+      });
+      return;
+    }
+    // CPA/원콜/뽐뿌: "전체" 없이 통신사 로고를 직접 클릭해서 하나씩 보기
+    ctabs.className = "ctabs carrier-picker";
+    ctabs.appendChild(renderCarrierPicker(carriers));
+    var sel = (typeof state.ratesCarrier === "number" && carriers[state.ratesCarrier]) ? state.ratesCarrier : null;
+    if (sel == null) { el("speedsLive").hidden = true; return; }
+    var c = carriers[sel];
+    renderSpeedChips(el("speedsLive"), [c], state.ratesSpeed, function (speed) { state.ratesSpeed = speed; renderRatesView(); });
+    var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
+    box.appendChild(renderCarrierTable(channelKey, state.subChannel, sel, c, state.ratesSpeed));
+  }
+
+  function carrierBadge(name) {
+    var color = /LG/i.test(name) ? "#c8102e" : /SK/i.test(name) ? "#ee6c2c" : /KT/i.test(name) ? "#00a4e1" : "#8b96a3";
+    var initials = /LG/i.test(name) ? "LG" : /SK/i.test(name) ? "SK" : /KT/i.test(name) ? "KT" : shortName(name).slice(0, 2);
+    return h("span", { class: "clogo-badge", style: "background:" + color + ";", text: initials });
+  }
+
+  function renderCarrierPicker(carriers) {
+    var wrap = h("div", { class: "carrier-cards" });
     carriers.forEach(function (c, i) {
-      if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
-      var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
-      box.appendChild(renderCarrierTable(channelKey, state.subChannel, i, c, state.ratesSpeed));
+      var picked = state.ratesCarrier === i;
+      var card = h("div", { class: "carrier-card" + (picked ? " on" : "") });
+      var logoBtn = h("button", { type: "button", class: "clogo-btn", "aria-pressed": String(picked) }, [carrierBadge(c.name), h("span", { class: "nm", text: shortName(c.name) })]);
+      logoBtn.addEventListener("click", function () { state.ratesCarrier = picked ? null : i; state.ratesSpeed = "all"; renderRatesView(); });
+      var calcBtn = h("button", { type: "button", class: "btn small ccalc-btn", text: "요금계산기" });
+      calcBtn.addEventListener("click", function (ev) { ev.stopPropagation(); openFeeCalcForCarrier(state.subChannel, i); });
+      card.appendChild(logoBtn);
+      card.appendChild(calcBtn);
+      wrap.appendChild(card);
     });
+    return wrap;
   }
 
   /* =============== CPA/원콜 요금 계산기 (yogeum/calc, yogeum/onecall/calc 기준) =============== */
-  function renderFeeCalcToggle(eligible) {
-    var box = el("feeCalcToggle");
-    box.hidden = !eligible;
-    if (!eligible) { box.innerHTML = ""; return; }
-    box.innerHTML = "";
-    [["표 보기", false], ["요금 계산기", true]].forEach(function (pair) {
-      var b = h("button", { type: "button", "aria-pressed": String(state.feeCalcMode === pair[1]), text: pair[0] });
-      b.addEventListener("click", function () { state.feeCalcMode = pair[1]; renderRatesView(); });
-      box.appendChild(b);
-    });
+  function openFeeCalcForCarrier(subChannelIdx, carrierIdx) {
+    var doc = feeCalcRatesDoc();
+    if (!doc || !doc.channels) return;
+    var targetKey = doc.channels[subChannelIdx] && doc.channels[subChannelIdx].key;
+    var NET = doc.channels.filter(function (c) { return c.type !== "sim"; });
+    var netIdx = -1;
+    NET.forEach(function (c, i) { if (c.key === targetKey) netIdx = i; });
+    var C = feeCalcC();
+    C.ch = netIdx >= 0 ? netIdx : 0;
+    C.carrier = carrierIdx; C.speed = null; C.product = null; C.extraTv = 0; C.bundle = false; C.ded = {}; C.sims = []; C.simOpen = false;
+    state.feeCalcMode = true;
+    renderRatesView();
   }
 
   function manWon(n) { return n == null ? "-" : Number(n).toLocaleString("ko-KR") + "만"; }
@@ -1253,8 +1304,13 @@
     }
     if (!box.querySelector("#feeCalcSteps")) {
       box.innerHTML = "";
-      box.appendChild(h("div", { class: "fc-steps", id: "feeCalcSteps" }));
-      box.appendChild(h("aside", { class: "fc-result", id: "feeCalcResult" }));
+      var backBtn = h("button", { type: "button", class: "btn small fc-back", text: "← 표로 돌아가기" });
+      backBtn.addEventListener("click", function () { state.feeCalcMode = false; renderRatesView(); });
+      box.appendChild(backBtn);
+      var grid = h("div", { class: "fc-grid" });
+      grid.appendChild(h("div", { class: "fc-steps", id: "feeCalcSteps" }));
+      grid.appendChild(h("aside", { class: "fc-result", id: "feeCalcResult" }));
+      box.appendChild(grid);
     }
     var NET = doc.channels.filter(function (c) { return c.type !== "sim"; });
     var SIM = doc.channels.filter(function (c) { return c.type === "sim"; })[0] || null;
