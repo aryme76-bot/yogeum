@@ -75,6 +75,11 @@
   .global-notice li { color: var(--warn); font-weight: 800; font-size: 14.5px; line-height: 1.6; }
   .global-notice ul.notice-sub { padding-left: 16px; margin-top: 2px; }
   .global-notice ul.notice-sub li { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+  .speed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .speed-row[hidden] { display: none; }
+  .speed-row .lbl { font-size: 12.5px; color: var(--ink-2); margin-right: 2px; }
+  .schip { border: 1px solid var(--line-strong); background: var(--surface); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .schip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .policy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px 15px 15px; }
   .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
   .pcard h4 { font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; margin: 0; }
@@ -151,6 +156,7 @@
       <div class="seg" id="rateModeSeg" hidden></div>
       <div class="ctabs" id="subChannelSeg"></div>
       <div class="ctabs" id="ctabs"></div>
+      <div class="speed-row" id="speedsLive"></div>
       <div class="global-notice" id="globalNotice" hidden></div>
       <div id="carriers"></div>
     </section>
@@ -312,7 +318,7 @@
     topChannel: "cpa", // "cpa" | "oncall"
     rateMode: "normal", // oncall only: normal, m0, m1, m2, m3
     ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null,
-    ratesCarrier: "all", subChannel: 0,
+    ratesCarrier: "all", subChannel: 0, ratesSpeed: "all",
     accounts: [], requests: [], history: []
   };
 
@@ -370,7 +376,7 @@
   var topChannelSeg = el("topChannelSeg");
   [["cpa", "CPA"], ["oncall", "원콜"]].forEach(function (pair) {
     var b = h("button", { type: "button", "aria-pressed": String(state.topChannel === pair[0]), text: pair[1] });
-    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; renderTopChannelSeg(); renderRatesView(); });
+    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all"; renderTopChannelSeg(); renderRatesView(); });
     topChannelSeg.appendChild(b);
   });
   function renderTopChannelSeg() {
@@ -383,7 +389,7 @@
   [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]].forEach(function (pair) {
     var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === pair[0]), text: pair[1] });
     b.addEventListener("click", function () {
-      state.rateMode = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0;
+      state.rateMode = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all";
       Array.prototype.forEach.call(rateModeSeg.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       renderRatesView();
     });
@@ -421,6 +427,24 @@
       ossTags.forEach(function (t) { td.appendChild(h("span", { class: "tags", style: "color:#dc2626;font-weight:800;", text: t })); });
     }
     return td;
+  }
+
+  function renderSpeedChips(container, carriers, currentSpeed, onPick) {
+    container.innerHTML = "";
+    var seen = {};
+    carriers.forEach(function (c) {
+      if (c.type === "sim") return;
+      (c.products || []).forEach(function (p) { var sp = speedOf(p.name); seen[sp.label] = sp.mbps; });
+    });
+    var labels = Object.keys(seen).sort(function (a, b) { return seen[a] - seen[b]; });
+    if (!labels.length) { container.hidden = true; return; }
+    container.hidden = false;
+    container.appendChild(h("span", { class: "lbl", text: "속도" }));
+    [{ key: "all", label: "전체" }].concat(labels.map(function (l) { return { key: l, label: l }; })).forEach(function (it) {
+      var b = h("button", { type: "button", class: "schip", "aria-pressed": String(currentSpeed === it.key), text: it.label });
+      b.addEventListener("click", function () { onPick(it.key); });
+      container.appendChild(b);
+    });
   }
 
   function renderNoticeList(notices) {
@@ -555,7 +579,7 @@
     if (data.channels.length > 1) {
       data.channels.forEach(function (sc, i) {
         var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.subChannel === i), text: sc.name });
-        b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = "all"; renderRatesView(); });
+        b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = "all"; state.ratesSpeed = "all"; renderRatesView(); });
         subSeg.appendChild(b);
       });
     }
@@ -564,7 +588,7 @@
     var items = [{ key: "all", label: "전체" }].concat(carriers.map(function (c, i) { return { key: String(i), label: shortName(c.name) }; }));
     items.forEach(function (it) {
       var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.ratesCarrier === it.key), text: it.label });
-      b.addEventListener("click", function () { state.ratesCarrier = it.key; renderRatesView(); });
+      b.addEventListener("click", function () { state.ratesCarrier = it.key; state.ratesSpeed = "all"; renderRatesView(); });
       ctabs.appendChild(b);
     });
     var notices = (ch.notices || data.notices || []);
@@ -572,10 +596,12 @@
       noticeEl.hidden = false;
       noticeEl.appendChild(renderNoticeList(notices));
     }
+    var visibleCarriers = carriers.filter(function (c, i) { return state.ratesCarrier === "all" || state.ratesCarrier === String(i); });
+    renderSpeedChips(el("speedsLive"), visibleCarriers, state.ratesSpeed, function (speed) { state.ratesSpeed = speed; renderRatesView(); });
     carriers.forEach(function (c, i) {
       if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
       var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
-      box.appendChild(renderCarrierTable(channelKey, state.subChannel, i, c, "all"));
+      box.appendChild(renderCarrierTable(channelKey, state.subChannel, i, c, state.ratesSpeed));
     });
   }
 
