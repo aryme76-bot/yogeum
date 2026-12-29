@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>통신 운영 포털</title>
+<style>
+  :root {
+    --bg: #f3f5f7; --surface: #ffffff; --ink: #16202a; --ink-2: #5b6876; --ink-3: #8b96a3;
+    --line: #d9dfe6; --line-strong: #b8c2cd; --accent: #0d6b66; --accent-ink: #ffffff; --accent-soft: #e1f0ee;
+    --warn: #b4451f; --warn-soft: #fbeae2; --ok: #1a7a3c; --ok-soft: #e4f3e8;
+    --row-alt: #f8fafb; --head: #eef2f5; --focus: #0d6b66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { margin: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+
+  .login-wrap { max-width: 360px; margin: 80px auto; display: flex; flex-direction: column; gap: 14px; }
+  .login-wrap h1 { font-weight: 900; font-size: 24px; text-align: center; }
+  .login-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .login-card input { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line-strong); width: 100%; }
+  .login-err { color: var(--warn); font-size: 13px; min-height: 1em; }
+
+  header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  header.top h1 { font-weight: 900; font-size: 20px; }
+  .who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .btn { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; font-size: 13.5px; }
+  .btn:hover { background: var(--row-alt); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .btn.small { padding: 5px 10px; font-size: 12.5px; }
+  .btn:disabled { opacity: .45; }
+
+  nav.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav.tabs button { border: 0; background: transparent; padding: 10px 6px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 700; font-size: 14.5px; color: var(--ink-2); white-space: nowrap; }
+  nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+  section.view[hidden] { display: none; }
+  section.view { display: flex; flex-direction: column; gap: 14px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; padding: 3px; gap: 3px; background: var(--head); }
+  .seg button { border: 0; background: transparent; padding: 6px 13px; border-radius: 7px; font-weight: 600; font-size: 13.5px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .ctabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ctab { border: 1px solid var(--line-strong); background: var(--surface); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .ctab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  .carrier { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .carrier-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding: 13px 15px 10px; }
+  .carrier-head h2 { font-weight: 900; font-size: 18px; }
+  .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+  table.rates { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13.5px; }
+  table.rates th, table.rates td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.rates th { background: var(--head); text-align: right; font-size: 11.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  table.rates th.l, table.rates td.l { text-align: left; }
+  table.rates td { text-align: right; white-space: nowrap; }
+  table.rates td.l { white-space: normal; font-weight: 500; min-width: 200px; }
+  table.rates tbody tr:nth-child(odd) { background: var(--row-alt); }
+  td.dim { color: var(--ink-3); }
+  td.total { font-weight: 700; color: var(--accent); }
+  td.parts { text-align: left; color: var(--ink-2); font-size: 12px; }
+  td.parts b { color: var(--ink); font-weight: 600; }
+  td.parts .tags { display: block; font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+  .global-notice { background: var(--warn-soft); border: 1.5px solid var(--warn); border-radius: 10px; padding: 12px 16px; }
+  .global-notice ul { margin: 0; padding-left: 18px; }
+  .global-notice li { color: var(--warn); font-weight: 800; font-size: 14.5px; line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--ink-2); }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .field input, .field textarea, .field select { padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line-strong); width: 100%; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 14px; }
+  dialog.sheet { border: 0; border-radius: 14px; padding: 0; max-width: 460px; width: calc(100% - 32px); background: var(--surface); color: var(--ink); }
+  dialog.sheet::backdrop { background: rgba(0,0,0,.45); }
+  .sheet-inner { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .sheet-inner h2 { margin: 0 0 4px; font-size: 16.5px; font-weight: 800; }
+  .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  .pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pill.pending { background: var(--accent-soft); color: var(--accent); }
+  .pill.approved { background: var(--ok-soft); color: var(--ok); }
+  .pill.rejected { background: var(--warn-soft); color: var(--warn); }
+  .acct-row, .req-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 8px; align-items: center; font-size: 13.5px; }
+  .hist-entry { border-top: 1px dashed var(--line-strong); padding: 8px 0; font-size: 13px; }
+  .hist-entry:first-child { border-top: 0; }
+  .hist-entry .meta { color: var(--ink-3); font-size: 12px; margin-bottom: 4px; }
+  .hist-entry .diff { color: var(--ink-2); }
+  .hist-entry .diff b { color: var(--ink); }
+  .role-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="login-wrap" id="loginWrap">
+    <h1>통신 운영 포털</h1>
+    <div class="login-card">
+      <input type="text" id="loginUser" placeholder="아이디" autocomplete="username">
+      <input type="password" id="loginPass" placeholder="비밀번호" autocomplete="current-password">
+      <button type="button" class="btn primary" id="loginBtn">로그인</button>
+      <div class="login-err" id="loginErr"></div>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <h1>통신 운영 포털</h1>
+      <div class="who">
+        <span><b id="whoName"></b> <span id="whoTeam"></span> <span class="role-badge" id="whoRole"></span></span>
+        <button type="button" class="btn small" id="logoutBtn">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" data-view="rates" aria-selected="true">요금표</button>
+      <button type="button" data-view="requests">사은품 요청</button>
+      <button type="button" data-view="accounts" class="admin-only" hidden>계정 관리</button>
+      <button type="button" data-view="history" class="admin-only" hidden>변경 이력</button>
+    </nav>
+
+    <!-- 요금표 -->
+    <section class="view" id="view-rates">
+      <div class="seg" id="topChannelSeg"></div>
+      <div class="seg" id="rateModeSeg" hidden></div>
+      <div class="ctabs" id="ctabs"></div>
+      <div class="global-notice" id="globalNotice" hidden></div>
+      <div id="carriers"></div>
+    </section>
+
+    <!-- 사은품 요청 -->
+    <section class="view" id="view-requests" hidden>
+      <div class="card">
+        <div class="toolbar" style="display:flex;gap:8px;margin-bottom:10px;">
+          <span style="flex:1"></span>
+          <button type="button" class="btn primary" id="newReqBtn">+ 새 요청</button>
+        </div>
+        <div class="list" id="reqList"></div>
+      </div>
+    </section>
+
+    <!-- 계정 관리 -->
+    <section class="view" id="view-accounts" hidden>
+      <div class="card">
+        <div class="toolbar" style="display:flex;gap:8px;margin-bottom:10px;">
+          <span style="flex:1"></span>
+          <button type="button" class="btn primary" id="newAcctBtn">+ 계정 추가</button>
+        </div>
+        <div class="list" id="acctList"></div>
+      </div>
+    </section>
+
+    <!-- 변경 이력 -->
+    <section class="view" id="view-history" hidden>
+      <div class="card">
+        <div class="list" id="histList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog class="sheet" id="editDialog">
+  <form class="sheet-inner" id="editForm">
+    <h2 id="editTitle">상품 수정</h2>
+    <div class="form-grid">
+      <div class="field"><label>인터넷 요금(원)</label><input id="e-internet" type="number"></div>
+      <div class="field"><label>TV 요금(원)</label><input id="e-tv" type="number"></div>
+      <div class="field"><label>셋탑(원)</label><input id="e-stb" type="number"></div>
+      <div class="field"><label>월 요금(원)</label><input id="e-monthly" type="number"></div>
+      <div class="field"><label>결합금액(원)</label><input id="e-bundle" type="number"></div>
+      <div class="field"><label>총 사은품(만원)</label><input id="e-gifttotal" type="number"></div>
+    </div>
+    <div class="field"><label>사은품 구성(표시 텍스트)</label><input id="e-giftraw"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="editCancel">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="quoteDialog">
+  <form class="sheet-inner" id="quoteForm">
+    <h2>고객용 견적서 만들기</h2>
+    <div class="field"><label>고객명</label><input id="q-customer"></div>
+    <div class="field"><label>통신사</label><input id="q-carrier" readonly></div>
+    <div class="field"><label>상품명</label><input id="q-product" readonly></div>
+    <div class="form-grid">
+      <div class="field"><label>인터넷 요금(원)</label><input id="q-internet" type="number"></div>
+      <div class="field"><label>TV 요금(원)</label><input id="q-tv" type="number"></div>
+      <div class="field"><label>총 월요금(원)</label><input id="q-monthly" type="number"></div>
+      <div class="field"><label>결합금액(원)</label><input id="q-bundle" type="number"></div>
+    </div>
+    <div class="field"><label>총 사은품(만원)</label><input id="q-gifttotal" type="number"></div>
+    <div class="field"><label>사은품 구성</label><textarea id="q-giftparts"></textarea></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="quoteCancel">취소</button>
+      <button type="submit" class="btn primary" id="quoteSaveBtn">이미지로 저장(JPG)</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="acctDialog">
+  <form class="sheet-inner" id="acctForm">
+    <h2 id="acctDialogTitle">계정 추가</h2>
+    <div class="field"><label>아이디</label><input id="n-id" required></div>
+    <div class="field"><label>비밀번호 (6자 이상)</label><input id="n-pw" required></div>
+    <div class="field"><label>이름</label><input id="n-name" required></div>
+    <div class="field"><label>팀</label><input id="n-team" placeholder="예: 3팀"></div>
+    <div class="field"><label>권한</label>
+      <select id="n-role">
+        <option value="counselor">상담사</option>
+        <option value="sales">영업사원</option>
+        <option value="teamlead">팀장</option>
+        <option value="itteam">전산팀</option>
+        <option value="admin">관리자</option>
+      </select>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="acctCancel">취소</button>
+      <button type="submit" class="btn primary" id="acctSubmit">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="reqDialog">
+  <form class="sheet-inner" id="reqForm">
+    <h2>새 사은품 추가 요청</h2>
+    <div class="field"><label>담당 팀</label><input id="f-team" required></div>
+    <div class="field"><label>고객명</label><input id="f-customer" required></div>
+    <div class="field"><label>통신사·상품</label><input id="f-product" required></div>
+    <div class="field"><label>기존 사은품</label><input id="f-current"></div>
+    <div class="field"><label>추가 요청 금액(만원)</label><input id="f-amount" type="number" required></div>
+    <div class="field"><label>요청 사유</label><textarea id="f-reason" required></textarea></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="reqCancel">취소</button>
+      <button type="submit" class="btn primary">등록</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  var firebaseConfig = {
+    apiKey: "AIzaSyChGzBu4W0OQ6dAIfwZrEd_2L81JdJa8Q",
+    authDomain: "telecom-portal-9fefd.firebaseapp.com",
+    projectId: "telecom-portal-9fefd",
+    storageBucket: "telecom-portal-9fefd.firebasestorage.app",
+    messagingSenderId: "58016818049",
+    appId: "1:58016818049:web:187097b60beb46ced8fe80",
+    measurementId: "G-X5QZCZB0PE"
+  };
+  firebase.initializeApp(firebaseConfig);
+  var auth = firebase.auth();
+  var db = firebase.firestore();
+
+  var EMAIL_DOMAIN = "telecom-portal.local";
+  function synthEmail(u) { return u + "@" + EMAIL_DOMAIN; }
+
+  var el = function (id) { return document.getElementById(id); };
+  function h(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "class") node.className = attrs[k];
+      else if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c != null) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return node;
+  }
+  function won(n) { return (n == null) ? "-" : Number(n).toLocaleString("ko-KR"); }
+  function man(n) { return (n == null || n === "") ? "-" : Number(n).toLocaleString("ko-KR") + "만원"; }
+  function shortName(name) { return String(name).replace(/\s*\([\d\-]+\)\s*$/, ""); }
+  function speedOf(name) {
+    var m = /(\d+(?:\.\d+)?)\s*(M|G)(?![a-z])/i.exec(name);
+    if (!m) return { label: "기타", mbps: Infinity };
+    var n = parseFloat(m[1]); var unit = m[2].toUpperCase();
+    return { label: m[1] + unit, mbps: unit === "G" ? n * 1000 : n };
+  }
+
+  var state = {
+    profile: null, uid: null,
+    topChannel: "cpa", // "cpa" | "oncall"
+    rateMode: "normal", // oncall only: normal, m0, m1, m2, m3
+    ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null,
+    ratesCarrier: "all",
+    accounts: [], requests: [], history: []
+  };
+
+  function isAdmin() { return state.profile && state.profile.role === "admin"; }
+  function isLeadOrAdmin() { return state.profile && (state.profile.role === "teamlead" || state.profile.role === "admin"); }
+
+  /* =============== 로그인 =============== */
+  function showLogin(msg) {
+    el("loginWrap").hidden = false; el("app").hidden = true;
+    el("loginErr").textContent = msg || "";
+  }
+  function showApp() { el("loginWrap").hidden = true; el("app").hidden = false; }
+
+  el("loginBtn").addEventListener("click", function () {
+    var u = el("loginUser").value.trim(), p = el("loginPass").value;
+    if (!u || !p) { showLogin("아이디와 비밀번호를 입력하세요."); return; }
+    auth.signInWithEmailAndPassword(synthEmail(u), p).catch(function (e) {
+      showLogin("아이디 또는 비밀번호가 올바르지 않습니다.");
+    });
+  });
+  el("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") el("loginBtn").click(); });
+  el("logoutBtn").addEventListener("click", function () { auth.signOut(); });
+
+  auth.onAuthStateChanged(function (user) {
+    if (!user) { state.profile = null; showLogin(""); return; }
+    db.collection("profiles").doc(user.uid).get().then(function (snap) {
+      if (!snap.exists) { showLogin("계정 정보를 찾을 수 없습니다. 관리자에게 문의하세요."); auth.signOut(); return; }
+      var data = snap.data();
+      if (data.active === false) { showLogin("비활성화된 계정입니다. 관리자에게 문의하세요."); auth.signOut(); return; }
+      state.profile = data; state.uid = user.uid;
+      enterApp();
+    }).catch(function () { showLogin("로그인 중 오류가 발생했습니다."); });
+  });
+
+  function enterApp() {
+    showApp();
+    el("whoName").textContent = state.profile.name || state.profile.username;
+    el("whoTeam").textContent = state.profile.team ? "(" + state.profile.team + ")" : "";
+    var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" }[state.profile.role] || state.profile.role;
+    el("whoRole").textContent = roleLabel;
+    document.querySelectorAll(".admin-only").forEach(function (b) { b.hidden = !isAdmin(); });
+    subscribeRates();
+    subscribeRequests();
+    if (isAdmin()) { subscribeAccounts(); subscribeHistory(); }
+    showView("rates");
+  }
+
+  function showView(name) {
+    ["rates", "requests", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
+    document.querySelectorAll("nav.tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.view === name)); });
+  }
+  document.querySelectorAll("nav.tabs button").forEach(function (b) { b.addEventListener("click", function () { showView(b.dataset.view); }); });
+
+  /* =============== 요금표 =============== */
+  var topChannelSeg = el("topChannelSeg");
+  [["cpa", "CPA"], ["oncall", "원콜"]].forEach(function (pair) {
+    var b = h("button", { type: "button", "aria-pressed": String(state.topChannel === pair[0]), text: pair[1] });
+    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; renderTopChannelSeg(); renderRatesView(); });
+    topChannelSeg.appendChild(b);
+  });
+  function renderTopChannelSeg() {
+    Array.prototype.forEach.call(topChannelSeg.children, function (b, i) {
+      b.setAttribute("aria-pressed", String((i === 0 ? "cpa" : "oncall") === state.topChannel));
+    });
+    el("rateModeSeg").hidden = state.topChannel !== "oncall";
+  }
+  var rateModeSeg = el("rateModeSeg");
+  [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]].forEach(function (pair) {
+    var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === pair[0]), text: pair[1] });
+    b.addEventListener("click", function () {
+      state.rateMode = pair[0]; state.ratesCarrier = "all";
+      Array.prototype.forEach.call(rateModeSeg.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderRatesView();
+    });
+    rateModeSeg.appendChild(b);
+  });
+
+  function subscribeRates() {
+    db.collection("rates").doc("cpa").onSnapshot(function (snap) { state.ratesCpa = snap.exists ? snap.data() : null; renderRatesView(); });
+    db.collection("rates").doc("oncall").onSnapshot(function (snap) { state.ratesOncall = snap.exists ? snap.data() : null; renderRatesView(); });
+    db.collection("rates").doc("oncall_maturity").onSnapshot(function (snap) { state.ratesOncallMaturity = snap.exists ? snap.data() : null; renderRatesView(); });
+  }
+
+  function currentChannelsObj() {
+    if (state.topChannel === "cpa") return state.ratesCpa;
+    if (state.rateMode === "normal") return state.ratesOncall;
+    var idx = { m0: 0, m1: 1, m2: 2, m3: 3 }[state.rateMode];
+    if (!state.ratesOncallMaturity || !state.ratesOncallMaturity.channels) return null;
+    return { channels: [state.ratesOncallMaturity.channels[idx]].filter(Boolean), notices: [] };
+  }
+
+  function giftParts(g) {
+    var parts = (g && g.parts) || [];
+    var td = h("td", { class: "parts" });
+    parts.forEach(function (p, i) {
+      if (i) td.appendChild(h("i", { text: "+" }));
+      td.appendChild(document.createTextNode(p[0] + " "));
+      td.appendChild(h("b", { text: String(p[1]) }));
+    });
+    if (!parts.length) td.appendChild(document.createTextNode((g && g.raw) || "-"));
+    else if (g.tags && g.tags.length) td.appendChild(h("span", { class: "tags", text: g.tags.join(" · ") }));
+    return td;
+  }
+
+  function renderCarrierTable(channelKey, carrierIdx, c, speedFilter) {
+    var sec = h("section", { class: "carrier" });
+    var products = c.products || [];
+    if (speedFilter && speedFilter !== "all") products = products.filter(function (p) { return speedOf(p.name).label === speedFilter; });
+    sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: products.length + "종" })]));
+    var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", { text: "결합금액" }), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
+    var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
+    var tb = h("tbody");
+    products.forEach(function (p, pIdx) {
+      var actions = h("td");
+      var quoteBtn = h("button", { type: "button", class: "btn small", text: "견적서" });
+      quoteBtn.addEventListener("click", function () { openQuoteDialog(c.name, p); });
+      actions.appendChild(quoteBtn);
+      if (isAdmin() && channelKey) {
+        var editBtn = h("button", { type: "button", class: "btn small", text: "수정", style: "margin-left:6px" });
+        editBtn.addEventListener("click", function () { openEditDialog(channelKey, carrierIdx, pIdx); });
+        actions.appendChild(editBtn);
+      }
+      tb.appendChild(h("tr", null, [
+        h("td", { class: "l", text: p.name }),
+        h("td", { class: "num", text: won(p.internet) }),
+        h("td", { class: "num" + (p.tv == null ? " dim" : ""), text: won(p.tv) }),
+        h("td", { class: "num" + (p.stb == null ? " dim" : ""), text: won(p.stb) }),
+        h("td", { class: "num", text: won(p.monthly) }),
+        h("td", { class: "num" + (p.bundle == null ? " dim" : ""), text: won(p.bundle) }),
+        h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
+        giftParts(p.gift),
+        actions
+      ]));
+    });
+    tbl.appendChild(tb);
+    sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
+    return sec;
+  }
+
+  function renderRatesView() {
+    renderTopChannelSeg();
+    var data = currentChannelsObj();
+    var ctabs = el("ctabs"); ctabs.innerHTML = "";
+    var box = el("carriers"); box.innerHTML = "";
+    var noticeEl = el("globalNotice"); noticeEl.innerHTML = ""; noticeEl.hidden = true;
+    if (!data || !data.channels || !data.channels.length) {
+      box.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." }));
+      return;
+    }
+    var ch = data.channels[0];
+    var carriers = ch.carriers || [];
+    var items = [{ key: "all", label: "전체" }].concat(carriers.map(function (c, i) { return { key: String(i), label: shortName(c.name) }; }));
+    items.forEach(function (it) {
+      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.ratesCarrier === it.key), text: it.label });
+      b.addEventListener("click", function () { state.ratesCarrier = it.key; renderRatesView(); });
+      ctabs.appendChild(b);
+    });
+    if (data.notices && data.notices.length) {
+      noticeEl.hidden = false;
+      noticeEl.appendChild(h("ul", null, data.notices.map(function (n) { return h("li", { text: n }); })));
+    }
+    carriers.forEach(function (c, i) {
+      if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
+      var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
+      box.appendChild(renderCarrierTable(channelKey, i, c, "all"));
+    });
+  }
+
+  /* =============== 관리자: 상품 수정 + 변경이력 =============== */
+  var editCtx = null;
+  function openEditDialog(channelKey, carrierIdx, productIdx) {
+    var docRef, data;
+    if (channelKey === "cpa") data = state.ratesCpa; else data = state.ratesOncall;
+    var p = data.channels[0].carriers[carrierIdx].products[productIdx];
+    editCtx = { channelKey: channelKey, carrierIdx: carrierIdx, productIdx: productIdx, before: JSON.parse(JSON.stringify(p)) };
+    el("editTitle").textContent = data.channels[0].carriers[carrierIdx].name + " · " + p.name;
+    el("e-internet").value = p.internet == null ? "" : p.internet;
+    el("e-tv").value = p.tv == null ? "" : p.tv;
+    el("e-stb").value = p.stb == null ? "" : p.stb;
+    el("e-monthly").value = p.monthly == null ? "" : p.monthly;
+    el("e-bundle").value = p.bundle == null ? "" : p.bundle;
+    el("e-gifttotal").value = (p.gift && p.gift.total != null) ? p.gift.total : "";
+    el("e-giftraw").value = (p.gift && p.gift.raw) || "";
+    el("editDialog").showModal();
+  }
+  el("editCancel").addEventListener("click", function () { el("editDialog").close(); });
+  function numOrNull(v) { return v === "" ? null : Number(v); }
+  function diffLeaf(before, after, prefix, out) {
+    var keys = new Set(Object.keys(before || {}).concat(Object.keys(after || {})));
+    keys.forEach(function (k) {
+      var bv = before ? before[k] : undefined, av = after ? after[k] : undefined;
+      if (typeof bv === "object" && bv !== null && !Array.isArray(bv) || typeof av === "object" && av !== null && !Array.isArray(av)) {
+        diffLeaf(bv, av, prefix + "." + k, out);
+      } else {
+        var bs = JSON.stringify(bv), as = JSON.stringify(av);
+        if (bs !== as) out.push({ field: prefix + "." + k, old: bv === undefined ? null : bv, new: av === undefined ? null : av });
+      }
+    });
+  }
+  el("editForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var data = editCtx.channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
+    var newData = JSON.parse(JSON.stringify(data));
+    var p = newData.channels[0].carriers[editCtx.carrierIdx].products[editCtx.productIdx];
+    p.internet = numOrNull(el("e-internet").value);
+    p.tv = numOrNull(el("e-tv").value);
+    p.stb = numOrNull(el("e-stb").value);
+    p.monthly = numOrNull(el("e-monthly").value);
+    p.bundle = numOrNull(el("e-bundle").value);
+    if (!p.gift) p.gift = { parts: [], tags: [] };
+    p.gift.total = numOrNull(el("e-gifttotal").value);
+    p.gift.raw = el("e-giftraw").value;
+    var diffs = [];
+    diffLeaf(editCtx.before, p, p.name, diffs);
+    if (!diffs.length) { el("editDialog").close(); return; }
+    db.collection("rates").doc(editCtx.channelKey).set(newData).then(function () {
+      return db.collection("history").add({
+        ts: firebase.firestore.FieldValue.serverTimestamp(),
+        adminUid: state.uid, adminName: state.profile.name,
+        channel: editCtx.channelKey,
+        carrier: newData.channels[0].carriers[editCtx.carrierIdx].name,
+        product: p.name,
+        diffs: diffs
+      });
+    }).then(function () { el("editDialog").close(); }).catch(function (e) { alert("저장 실패: " + e.message); });
+  });
+
+  function subscribeHistory() {
+    db.collection("history").orderBy("ts", "desc").limit(100).onSnapshot(function (snap) {
+      state.history = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      renderHistory();
+    });
+  }
+  function renderHistory() {
+    var box = el("histList"); box.innerHTML = "";
+    if (!state.history.length) { box.appendChild(h("div", { class: "empty", text: "변경 이력이 없습니다." })); return; }
+    state.history.forEach(function (rec) {
+      var when = rec.ts && rec.ts.toDate ? rec.ts.toDate().toLocaleString("ko-KR") : "-";
+      var e = h("div", { class: "hist-entry" }, [
+        h("div", { class: "meta", text: when + " · " + (rec.adminName || "-") + " · " + rec.channel + " > " + rec.carrier + " > " + rec.product })
+      ]);
+      (rec.diffs || []).forEach(function (d) {
+        e.appendChild(h("div", { class: "diff" }, [
+          h("b", { text: d.field + ": " }),
+          document.createTextNode(JSON.stringify(d.old) + " → " + JSON.stringify(d.new))
+        ]));
+      });
+      box.appendChild(e);
+    });
+  }
+
+  /* =============== 견적서(JPG) =============== */
+  function openQuoteDialog(carrierName, product) {
+    el("q-customer").value = "";
+    el("q-carrier").value = carrierName;
+    el("q-product").value = product.name;
+    el("q-internet").value = product.internet != null ? product.internet : "";
+    el("q-tv").value = product.tv != null ? product.tv : "";
+    el("q-monthly").value = product.monthly != null ? product.monthly : "";
+    el("q-bundle").value = product.bundle != null ? product.bundle : "";
+    el("q-gifttotal").value = product.gift && product.gift.total != null ? product.gift.total : "";
+    el("q-giftparts").value = product.gift ? product.gift.raw : "";
+    el("quoteDialog").showModal();
+  }
+  el("quoteCancel").addEventListener("click", function () { el("quoteDialog").close(); });
+  function wrapLines(ctx, text, maxWidth) {
+    var words = String(text).split(/\s+/).filter(Boolean);
+    var lines = []; var cur = "";
+    words.forEach(function (w) {
+      var test = cur ? cur + " " + w : w;
+      if (cur && ctx.measureText(test).width > maxWidth) { lines.push(cur); cur = w; } else { cur = test; }
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function roundRectPath(ctx, x, y, w, h2, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h2, r);
+    ctx.arcTo(x + w, y + h2, x, y + h2, r);
+    ctx.arcTo(x, y + h2, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function renderQuoteCanvas(data) {
+    var S = 2;
+    var W = 480 * S, PAD = 28 * S, contentW = W - PAD * 2;
+    var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+    var mctx = document.createElement("canvas").getContext("2d");
+    mctx.font = (13 * S) + "px " + FONT;
+    var giftPartsLines = data.giftParts ? wrapLines(mctx, data.giftParts, contentW) : [];
+    mctx.font = (11 * S) + "px " + FONT;
+    var footText = "본 자료는 상담 시점 기준 참고용이며, 실제 적용 요금/사은품은 가입 시점 정책 및 심사 결과에 따라 달라질 수 있습니다.";
+    var footLines = wrapLines(mctx, footText, contentW);
+    var y = PAD;
+    y += 24 * S + 18 * S;
+    if (data.customer) y += 26 * S;
+    y += 38 * S + 16 * S;
+    y += 4 * (40 * S) + 16 * S;
+    y += 78 * S + 16 * S;
+    if (giftPartsLines.length) y += giftPartsLines.length * (20 * S) + 10 * S;
+    y += 4 * S + 14 * S;
+    y += footLines.length * (15 * S);
+    y += PAD;
+    var H = Math.ceil(y);
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    var cy = PAD;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0d6b66";
+    ctx.font = "900 " + (20 * S) + "px " + FONT;
+    ctx.fillText("인터넷 · TV 요금 안내", PAD, cy + 20 * S);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#8b96a3";
+    ctx.font = (12.5 * S) + "px " + FONT;
+    ctx.fillText(new Date().toLocaleDateString("ko-KR"), W - PAD, cy + 18 * S);
+    cy += 24 * S;
+    ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 3 * S;
+    ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke();
+    cy += 18 * S;
+    ctx.textAlign = "left";
+    if (data.customer) {
+      ctx.fillStyle = "#16202a"; ctx.font = "800 " + (17 * S) + "px " + FONT;
+      ctx.fillText(data.customer + " 고객님", PAD, cy + 17 * S);
+      cy += 26 * S;
+    }
+    var subH = 38 * S;
+    ctx.fillStyle = "#eef2f5"; roundRectPath(ctx, PAD, cy, contentW, subH, 8 * S); ctx.fill();
+    ctx.fillStyle = "#16202a"; ctx.font = "700 " + (14.5 * S) + "px " + FONT;
+    ctx.fillText(data.carrier + " · " + data.product, PAD + 12 * S, cy + subH / 2 + 5 * S);
+    cy += subH + 16 * S;
+    var rows = [["인터넷 요금", data.internet], ["TV 요금", data.tv], ["월 요금 합계", data.monthly], ["결합금액", data.bundle]];
+    var rowH = 40 * S, tableTop = cy;
+    rows.forEach(function (r, i) {
+      var ry = tableTop + i * rowH;
+      if (i % 2 === 1) { ctx.fillStyle = "#f8fafb"; ctx.fillRect(PAD, ry, contentW, rowH); }
+      if (i > 0) { ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S; ctx.beginPath(); ctx.moveTo(PAD, ry); ctx.lineTo(PAD + contentW, ry); ctx.stroke(); }
+      ctx.fillStyle = "#5b6876"; ctx.font = (13.5 * S) + "px " + FONT; ctx.textAlign = "left";
+      ctx.fillText(r[0], PAD + 14 * S, ry + rowH / 2 + 5 * S);
+      ctx.fillStyle = "#16202a"; ctx.font = "700 " + (13.5 * S) + "px " + FONT; ctx.textAlign = "right";
+      var vtext = (r[1] === "" || r[1] == null) ? "-" : Number(r[1]).toLocaleString("ko-KR") + "원";
+      ctx.fillText(vtext, PAD + contentW - 14 * S, ry + rowH / 2 + 5 * S);
+    });
+    ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S;
+    roundRectPath(ctx, PAD, tableTop, contentW, rowH * rows.length, 10 * S); ctx.stroke();
+    cy = tableTop + rowH * rows.length + 16 * S;
+    var giftBoxH = 78 * S;
+    ctx.fillStyle = "#e1f0ee"; roundRectPath(ctx, PAD, cy, contentW, giftBoxH, 10 * S); ctx.fill();
+    ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 1.5 * S; roundRectPath(ctx, PAD, cy, contentW, giftBoxH, 10 * S); ctx.stroke();
+    ctx.fillStyle = "#0d6b66"; ctx.font = "700 " + (12.5 * S) + "px " + FONT; ctx.textAlign = "left";
+    ctx.fillText("총 사은품", PAD + 16 * S, cy + 24 * S);
+    ctx.font = "900 " + (24 * S) + "px " + FONT;
+    ctx.fillText((data.giftTotal === "" || data.giftTotal == null) ? "-" : data.giftTotal + "만원", PAD + 16 * S, cy + 56 * S);
+    cy += giftBoxH + 16 * S;
+    if (giftPartsLines.length) {
+      ctx.fillStyle = "#16202a"; ctx.font = (13 * S) + "px " + FONT; ctx.textAlign = "left";
+      giftPartsLines.forEach(function (line, i) { ctx.fillText(line, PAD, cy + 14 * S + i * 20 * S); });
+      cy += giftPartsLines.length * 20 * S + 10 * S;
+    }
+    cy += 4 * S;
+    ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S; ctx.setLineDash([4 * S, 4 * S]);
+    ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke(); ctx.setLineDash([]);
+    cy += 14 * S;
+    ctx.fillStyle = "#8b96a3"; ctx.font = (11 * S) + "px " + FONT; ctx.textAlign = "left";
+    footLines.forEach(function (line, i) { ctx.fillText(line, PAD, cy + 11 * S + i * 15 * S); });
+    return canvas;
+  }
+  el("quoteForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var btn = el("quoteSaveBtn");
+    var data = {
+      customer: el("q-customer").value.trim(), carrier: el("q-carrier").value, product: el("q-product").value,
+      internet: el("q-internet").value, tv: el("q-tv").value, monthly: el("q-monthly").value, bundle: el("q-bundle").value,
+      giftTotal: el("q-gifttotal").value, giftParts: el("q-giftparts").value.trim()
+    };
+    var oldText = btn.textContent; btn.disabled = true; btn.textContent = "저장 중...";
+    try {
+      var canvas = renderQuoteCanvas(data);
+      canvas.toBlob(function (blob) {
+        btn.disabled = false; btn.textContent = oldText;
+        if (!blob) { alert("이미지 생성 실패"); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "견적서_" + (data.customer || "고객").replace(/[\\/:*?"<>|]/g, "") + "_" + new Date().toISOString().slice(0, 10) + ".jpg";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        el("quoteDialog").close();
+      }, "image/jpeg", 0.92);
+    } catch (e) { btn.disabled = false; btn.textContent = oldText; alert("이미지 생성 실패: " + e.message); }
+  });
+
+  /* =============== 계정 관리 =============== */
+  function subscribeAccounts() {
+    db.collection("profiles").get().then(function (snap) {
+      state.accounts = snap.docs.map(function (d) { return Object.assign({ uid: d.id }, d.data()); });
+      renderAccounts();
+    }).catch(function (e) { console.error(e); });
+  }
+  function renderAccounts() {
+    var box = el("acctList"); box.innerHTML = "";
+    if (!state.accounts.length) { box.appendChild(h("div", { class: "empty", text: "계정이 없습니다." })); return; }
+    var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" };
+    state.accounts.forEach(function (a) {
+      var row = h("div", { class: "acct-row" }, [
+        h("span", { text: a.username }),
+        h("span", { text: a.name }),
+        h("span", { text: a.team || "-" }),
+        h("span", { text: (roleLabel[a.role] || a.role) + (a.active === false ? " (비활성)" : "") })
+      ]);
+      var toggleBtn = h("button", { type: "button", class: "btn small", text: a.active === false ? "활성화" : "비활성화" });
+      toggleBtn.addEventListener("click", function () {
+        db.collection("profiles").doc(a.uid).update({ active: a.active === false ? true : false }).then(subscribeAccounts);
+      });
+      row.appendChild(toggleBtn);
+      box.appendChild(row);
+    });
+  }
+  el("newAcctBtn").addEventListener("click", function () {
+    el("acctForm").reset(); el("acctDialog").showModal();
+  });
+  el("acctCancel").addEventListener("click", function () { el("acctDialog").close(); });
+  el("acctForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var username = el("n-id").value.trim();
+    var pw = el("n-pw").value;
+    var name = el("n-name").value.trim();
+    var team = el("n-team").value.trim();
+    var role = el("n-role").value;
+    if (pw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); return; }
+    var btn = el("acctSubmit"); btn.disabled = true;
+    var secondaryApp = firebase.initializeApp(firebaseConfig, "secondary-" + Date.now());
+    secondaryApp.auth().createUserWithEmailAndPassword(synthEmail(username), pw).then(function (cred) {
+      return db.collection("profiles").doc(cred.user.uid).set({ username: username, name: name, team: team, role: role, active: true });
+    }).then(function () {
+      return secondaryApp.auth().signOut();
+    }).then(function () {
+      return secondaryApp.delete();
+    }).then(function () {
+      btn.disabled = false; el("acctDialog").close(); subscribeAccounts();
+    }).catch(function (e) {
+      btn.disabled = false;
+      alert("계정 생성 실패: " + e.message);
+      secondaryApp.delete().catch(function () {});
+    });
+  });
+
+  /* =============== 사은품 요청 =============== */
+  function subscribeRequests() {
+    db.collection("requests").orderBy("createdAt", "desc").limit(200).onSnapshot(function (snap) {
+      state.requests = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      renderRequests();
+    }, function (e) { console.error(e); });
+  }
+  function statusLabel(s) {
+    return { pending_lead: "팀장 검토 대기", pending_final: "최종 승인 대기", approved: "승인 완료", rejected_lead: "반려(팀장)", rejected_final: "반려(최종)" }[s] || s;
+  }
+  function pillClass(s) {
+    if (s === "approved") return "approved";
+    if (s === "rejected_lead" || s === "rejected_final") return "rejected";
+    return "pending";
+  }
+  function renderRequests() {
+    var box = el("reqList"); box.innerHTML = "";
+    var visible = state.requests.filter(function (r) {
+      if (isAdmin()) return true;
+      if (state.profile.role === "teamlead") return r.team === state.profile.team || r.counselorUid === state.uid;
+      return r.counselorUid === state.uid;
+    });
+    if (!visible.length) { box.appendChild(h("div", { class: "empty", text: "요청이 없습니다." })); return; }
+    visible.forEach(function (r) {
+      var card = h("div", { class: "card" }, [
+        h("div", null, [h("span", { class: "pill " + pillClass(r.status), text: statusLabel(r.status) }), document.createTextNode("  " + r.team + " · " + r.customer)]),
+        h("div", { text: r.product }),
+        h("div", { text: "기존: " + (r.current || "-") + " / 추가요청: " + r.amountMan + "만원" }),
+        h("div", { text: "사유: " + r.reason })
+      ]);
+      var canDecideLead = isLeadOrAdmin() && r.status === "pending_lead" && (isAdmin() || r.team === state.profile.team);
+      var canDecideFinal = isAdmin() && r.status === "pending_final";
+      if (canDecideLead || canDecideFinal) {
+        var apprBtn = h("button", { type: "button", class: "btn small primary", text: "승인" });
+        var rejBtn = h("button", { type: "button", class: "btn small warn", text: "반려" });
+        apprBtn.addEventListener("click", function () { decide(r, true, canDecideFinal); });
+        rejBtn.addEventListener("click", function () { decide(r, false, canDecideFinal); });
+        card.appendChild(h("div", { style: "margin-top:6px;display:flex;gap:8px" }, [apprBtn, rejBtn]));
+      }
+      box.appendChild(card);
+    });
+  }
+  function decide(r, approve, isFinal) {
+    var nextStatus;
+    if (isFinal) nextStatus = approve ? "approved" : "rejected_final";
+    else nextStatus = approve ? "pending_final" : "rejected_lead";
+    db.collection("requests").doc(r.id).update({ status: nextStatus, decidedBy: state.profile.name, decidedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  }
+  el("newReqBtn").addEventListener("click", function () { el("reqForm").reset(); el("f-team").value = state.profile.team || ""; el("reqDialog").showModal(); });
+  el("reqCancel").addEventListener("click", function () { el("reqDialog").close(); });
+  el("reqForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    db.collection("requests").add({
+      team: el("f-team").value.trim(), customer: el("f-customer").value.trim(), product: el("f-product").value.trim(),
+      current: el("f-current").value.trim(), amountMan: Number(el("f-amount").value), reason: el("f-reason").value.trim(),
+      status: "pending_lead", counselorUid: state.uid, counselorName: state.profile.name,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function () { el("reqDialog").close(); });
+  });
+})();
+</script>
+</body>
+</html>
