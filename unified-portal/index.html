@@ -4,6 +4,8 @@
 <meta charset="utf8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>통신 운영 포털</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --ink: #16202a; --ink-2: #5b6876; --ink-3: #8b96a3;
@@ -80,25 +82,46 @@
   .speed-row .lbl { font-size: 12.5px; color: var(--ink-2); margin-right: 2px; }
   .schip { border: 1px solid var(--line-strong); background: var(--surface); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .schip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .qc-form { margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
-  .chk-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
-  .qc-brand { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; }
-  .qc-brand .wordmark { font-size: 26px; font-weight: 900; letter-spacing: -.02em; color: var(--qc-accent, var(--accent)); line-height: 1; }
-  .qc-brand .sub { font-size: 11.5px; color: var(--ink-3); letter-spacing: .06em; }
-  .qc-total { margin: 12px 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; border: 2px solid var(--qc-accent, var(--accent)); background: var(--qc-accent-soft, var(--accent-soft)); }
-  .qc-total-main { border-right: 1px solid var(--qc-accent-line, var(--line)); padding-right: 20px; }
-  .qc-total-label { font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
-  .qc-total-amount { font-size: 38px; font-weight: 900; color: var(--qc-accent, var(--accent)); line-height: 1.1; }
-  .qc-total-side { display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 13.5px; }
+  #quoteCalc { font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+  .qc-sheet { position: relative; background: #ffffff; border-radius: 20px; padding: 32px 36px 36px; margin-top: 10px; box-shadow: 0 1px 2px rgba(16,24,32,.04), 0 12px 32px rgba(16,24,32,.08); overflow: hidden; }
+  .qc-sheet-bar { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--qc-accent, var(--accent)); }
+  .qc-brand { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 22px; padding-bottom: 18px; border-bottom: 1px solid #eef0f2; }
+  .qc-brand .wordmark { font-size: 34px; font-weight: 900; letter-spacing: -.03em; color: var(--qc-accent, var(--accent)); line-height: 1; }
+  .qc-brand .sub { font-size: 11.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .12em; }
+  .qc-form { margin: 0 0 24px; display: flex; flex-direction: column; gap: 4px; }
+  .qc-form .form-grid { gap: 2px 20px; }
+  .qc-form .field { margin-bottom: 14px; }
+  .qc-form .field label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); font-weight: 700; }
+  .qc-form .field input, .qc-form .field select { border: 1.5px solid #e4e6ea; border-radius: 10px; padding: 10px 13px; font-size: 14.5px; font-weight: 600; color: var(--ink); background: #fafbfc; transition: border-color .15s; }
+  .qc-form .field input:focus, .qc-form .field select:focus { outline: none; border-color: var(--qc-accent, var(--accent)); background: #fff; }
+  .chk-inline { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 14px; }
+  .chk-inline input { width: 17px; height: 17px; accent-color: var(--qc-accent, var(--accent)); }
+  #quoteCalc .btn.small { border-radius: 9px; border-color: var(--qc-accent, var(--accent)); color: var(--qc-accent, var(--accent)); font-weight: 700; }
+  .qc-total { margin: 4px 0 26px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; border: 0; border-radius: 16px; padding: 28px 32px; background: linear-gradient(135deg, var(--qc-accent-soft, var(--accent-soft)), #ffffff); box-shadow: inset 0 0 0 1.5px var(--qc-accent-line, var(--line)); }
+  .qc-total-main { border-right: 1px solid var(--qc-accent-line, var(--line)); padding-right: 24px; }
+  .qc-total-label { font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
+  .qc-total-amount { font-size: 46px; font-weight: 900; color: var(--qc-accent, var(--accent)); line-height: 1.05; letter-spacing: -.02em; }
+  .qc-total-side { display: flex; flex-direction: column; justify-content: center; gap: 10px; font-size: 14px; }
   .qc-total-side div { display: flex; justify-content: space-between; gap: 12px; }
-  .qc-total-side b { font-weight: 700; }
-  .qc-total-sub { font-size: 12.5px; color: var(--ink-3); margin: 4px 0; }
-  #qcOutHost h3 { font-size: 14px; margin: 16px 0 8px; }
-  #qcOutHost .btn { margin-top: 12px; }
-  #quoteCalc table.rates th { background: var(--qc-accent, var(--head)); color: #fff; }
+  .qc-total-side span { color: var(--ink-3); }
+  .qc-total-side b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .qc-total-sub { font-size: 12.5px; color: var(--ink-3); margin: 6px 0; font-weight: 600; }
+  #qcOutHost h3 { font-size: 14.5px; font-weight: 800; margin: 24px 0 10px; color: var(--ink); }
+  #qcOutHost .btn { margin-top: 18px; border-radius: 11px; padding: 12px 22px; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  #quoteCalc .table-wrap { border-radius: 14px; border: 1px solid #eef0f2; overflow: hidden; box-shadow: 0 1px 2px rgba(16,24,32,.03); }
+  #quoteCalc table.rates { min-width: 0; font-size: 13.5px; }
+  #quoteCalc table.rates th { background: var(--qc-accent, var(--head)); color: #fff; font-weight: 700; padding: 11px 12px; }
+  #quoteCalc table.rates td { padding: 11px 12px; }
   #quoteCalc .btn.primary { background: var(--qc-accent, var(--accent)); border-color: var(--qc-accent, var(--accent)); }
-  #quoteCalc table.rates td.hl, #quoteCalc table.rates tr.hl td { color: var(--qc-accent, var(--accent)); font-weight: 700; }
-  @media (max-width: 640px) { .qc-total { grid-template-columns: 1fr; } .qc-total-main { border-right: 0; border-bottom: 1px solid var(--qc-accent-line, var(--line)); padding-right: 0; padding-bottom: 14px; } }
+  #quoteCalc table.rates td.hl, #quoteCalc table.rates tr.hl td { color: var(--qc-accent, var(--accent)); font-weight: 800; }
+  #quoteCalc .empty { padding: 40px 0; text-align: center; color: var(--ink-3); }
+  @media (max-width: 640px) {
+    .qc-sheet { padding: 22px 18px 26px; border-radius: 16px; }
+    .qc-brand .wordmark { font-size: 26px; }
+    .qc-total { grid-template-columns: 1fr; padding: 20px 20px; }
+    .qc-total-main { border-right: 0; border-bottom: 1px solid var(--qc-accent-line, var(--line)); padding-right: 0; padding-bottom: 16px; }
+    .qc-total-amount { font-size: 34px; }
+  }
   .policy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px 15px 15px; }
   .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
   .pcard h4 { font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; margin: 0; }
@@ -305,6 +328,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script>
 (function () {
   var firebaseConfig = {
@@ -319,6 +343,7 @@
   firebase.initializeApp(firebaseConfig);
   var auth = firebase.auth();
   var db = firebase.firestore();
+  var functionsApi = firebase.app().functions("asia-northeast3");
 
   var EMAIL_DOMAIN = "telecom-portal.local";
   function synthEmail(u) { return u + "@" + EMAIL_DOMAIN; }
@@ -789,18 +814,21 @@
         tabs.appendChild(b);
       });
       box.appendChild(tabs);
-      box.appendChild(h("div", { class: "qc-brand" }, [
+      var sheet = h("div", { class: "qc-sheet" });
+      sheet.appendChild(h("div", { class: "qc-sheet-bar" }));
+      sheet.appendChild(h("div", { class: "qc-brand" }, [
         h("span", { class: "wordmark", text: brand.word }),
         h("span", { class: "sub", text: brand.sub })
       ]));
+      box.appendChild(sheet);
       if (!P) {
-        box.appendChild(h("div", { class: "empty", text: "아직 등록된 단가 데이터가 없습니다." }));
+        sheet.appendChild(h("div", { class: "empty", text: "아직 등록된 단가 데이터가 없습니다." }));
         quoteCalcBuilt = { key: key, hadData: false };
         return;
       }
-      var formHost = h("div", { class: "card qc-form" });
-      box.appendChild(formHost);
-      box.appendChild(h("div", { id: "qcOutHost" }));
+      var formHost = h("div", { class: "qc-form" });
+      sheet.appendChild(formHost);
+      sheet.appendChild(h("div", { id: "qcOutHost" }));
       buildQuoteForm(state.topChannel, curCarrier, P, formHost);
       quoteCalcBuilt = { key: key, hadData: true };
     }
@@ -893,7 +921,7 @@
     else if (topChannel === "multiline" && carrierKey === "sk") d = computeSk(P, inp.rooms, inp.net, inp.tv, inp.stb, inp.wifi, inp.adult, inp.pre);
     else if (topChannel === "corp" && carrierKey === "lg") d = computeCorpLg(P, inp.tv, inp.router, inp.uhd, inp.adult, inp.adultQty);
     if (!d) return;
-    out.appendChild(h("div", { class: "card qc-total" }, [
+    out.appendChild(h("div", { class: "qc-total" }, [
       h("div", { class: "qc-total-main" }, [
         h("div", { class: "qc-total-label", text: "월 납부 예상금액 (VAT 포함)" }),
         h("div", { class: "qc-total-amount", text: won(d.total) + "원" })
@@ -1286,6 +1314,21 @@
       var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
       editBtn.addEventListener("click", function () { openAcctEditDialog(a); });
       row.appendChild(editBtn);
+      var pwBtn = h("button", { type: "button", class: "btn small", text: "비밀번호 재설정" });
+      pwBtn.addEventListener("click", function () {
+        var newPw = prompt((a.name || a.username) + " 님의 새 비밀번호를 입력하세요 (6자 이상)");
+        if (newPw == null) return;
+        if (newPw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); return; }
+        pwBtn.disabled = true;
+        functionsApi.httpsCallable("adminResetPassword")({ targetUid: a.uid, newPassword: newPw }).then(function () {
+          pwBtn.disabled = false;
+          alert("비밀번호가 재설정되었습니다.");
+        }).catch(function (e) {
+          pwBtn.disabled = false;
+          alert("비밀번호 재설정 실패: " + e.message + "\n(서버 함수가 아직 배포되지 않았을 수 있습니다)");
+        });
+      });
+      row.appendChild(pwBtn);
       var toggleBtn = h("button", { type: "button", class: "btn small", text: a.active === false ? "활성화" : "비활성화" });
       toggleBtn.addEventListener("click", function () {
         db.collection("profiles").doc(a.uid).update({ active: a.active === false ? true : false }).then(subscribeAccounts);
