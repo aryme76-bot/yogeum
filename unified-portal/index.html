@@ -132,6 +132,7 @@
     <section class="view" id="view-rates">
       <div class="seg" id="topChannelSeg"></div>
       <div class="seg" id="rateModeSeg" hidden></div>
+      <div class="ctabs" id="subChannelSeg"></div>
       <div class="ctabs" id="ctabs"></div>
       <div class="global-notice" id="globalNotice" hidden></div>
       <div id="carriers"></div>
@@ -294,7 +295,7 @@
     topChannel: "cpa", // "cpa" | "oncall"
     rateMode: "normal", // oncall only: normal, m0, m1, m2, m3
     ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null,
-    ratesCarrier: "all",
+    ratesCarrier: "all", subChannel: 0,
     accounts: [], requests: [], history: []
   };
 
@@ -352,7 +353,7 @@
   var topChannelSeg = el("topChannelSeg");
   [["cpa", "CPA"], ["oncall", "원콜"]].forEach(function (pair) {
     var b = h("button", { type: "button", "aria-pressed": String(state.topChannel === pair[0]), text: pair[1] });
-    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; renderTopChannelSeg(); renderRatesView(); });
+    b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; renderTopChannelSeg(); renderRatesView(); });
     topChannelSeg.appendChild(b);
   });
   function renderTopChannelSeg() {
@@ -365,7 +366,7 @@
   [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]].forEach(function (pair) {
     var b = h("button", { type: "button", "aria-pressed": String(state.rateMode === pair[0]), text: pair[1] });
     b.addEventListener("click", function () {
-      state.rateMode = pair[0]; state.ratesCarrier = "all";
+      state.rateMode = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0;
       Array.prototype.forEach.call(rateModeSeg.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       renderRatesView();
     });
@@ -399,7 +400,27 @@
     return td;
   }
 
-  function renderCarrierTable(channelKey, carrierIdx, c, speedFilter) {
+  function renderSimTable(c) {
+    var sec = h("section", { class: "carrier" });
+    var plans = c.plans || [];
+    sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: (c.note || "") })]));
+    var giftCols = c.giftCols || [];
+    var ths = [h("th", { class: "l", text: "요금제" }), h("th", { class: "l", text: "데이터" }), h("th", { text: "요금" }), h("th", { text: "할인요금" })]
+      .concat(giftCols.map(function (g) { return h("th", { text: g }); }));
+    var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
+    var tb = h("tbody");
+    plans.forEach(function (p) {
+      var tds = [h("td", { class: "l", text: p.name }), h("td", { class: "l", text: p.data }), h("td", { class: "num", text: won(p.price) }), h("td", { class: "num", text: won(p.discount) })];
+      (p.gifts || []).forEach(function (g) { tds.push(h("td", { class: "num", text: g || "-" })); });
+      tb.appendChild(h("tr", null, tds));
+    });
+    tbl.appendChild(tb);
+    sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
+    return sec;
+  }
+
+  function renderCarrierTable(channelKey, chIdx, carrierIdx, c, speedFilter) {
+    if (c.type === "sim") return renderSimTable(c);
     var sec = h("section", { class: "carrier" });
     var products = c.products || [];
     if (speedFilter && speedFilter !== "all") products = products.filter(function (p) { return speedOf(p.name).label === speedFilter; });
@@ -414,7 +435,7 @@
       actions.appendChild(quoteBtn);
       if (isAdmin() && channelKey) {
         var editBtn = h("button", { type: "button", class: "btn small", text: "수정", style: "margin-left:6px" });
-        editBtn.addEventListener("click", function () { openEditDialog(channelKey, carrierIdx, pIdx); });
+        editBtn.addEventListener("click", function () { openEditDialog(channelKey, chIdx, carrierIdx, pIdx); });
         actions.appendChild(editBtn);
       }
       tb.appendChild(h("tr", null, [
@@ -437,6 +458,7 @@
   function renderRatesView() {
     renderTopChannelSeg();
     var data = currentChannelsObj();
+    var subSeg = el("subChannelSeg"); subSeg.innerHTML = "";
     var ctabs = el("ctabs"); ctabs.innerHTML = "";
     var box = el("carriers"); box.innerHTML = "";
     var noticeEl = el("globalNotice"); noticeEl.innerHTML = ""; noticeEl.hidden = true;
@@ -444,7 +466,15 @@
       box.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." }));
       return;
     }
-    var ch = data.channels[0];
+    if (state.subChannel >= data.channels.length) state.subChannel = 0;
+    if (data.channels.length > 1) {
+      data.channels.forEach(function (sc, i) {
+        var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(state.subChannel === i), text: sc.name });
+        b.addEventListener("click", function () { state.subChannel = i; state.ratesCarrier = "all"; renderRatesView(); });
+        subSeg.appendChild(b);
+      });
+    }
+    var ch = data.channels[state.subChannel];
     var carriers = ch.carriers || [];
     var items = [{ key: "all", label: "전체" }].concat(carriers.map(function (c, i) { return { key: String(i), label: shortName(c.name) }; }));
     items.forEach(function (it) {
@@ -452,25 +482,26 @@
       b.addEventListener("click", function () { state.ratesCarrier = it.key; renderRatesView(); });
       ctabs.appendChild(b);
     });
-    if (data.notices && data.notices.length) {
+    var notices = (ch.notices || data.notices || []);
+    if (notices.length) {
       noticeEl.hidden = false;
-      noticeEl.appendChild(h("ul", null, data.notices.map(function (n) { return h("li", { text: n }); })));
+      noticeEl.appendChild(h("ul", null, notices.map(function (n) { return h("li", { text: n }); })));
     }
     carriers.forEach(function (c, i) {
       if (state.ratesCarrier !== "all" && state.ratesCarrier !== String(i)) return;
       var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
-      box.appendChild(renderCarrierTable(channelKey, i, c, "all"));
+      box.appendChild(renderCarrierTable(channelKey, state.subChannel, i, c, "all"));
     });
   }
 
   /* =============== 관리자: 상품 수정 + 변경이력 =============== */
   var editCtx = null;
-  function openEditDialog(channelKey, carrierIdx, productIdx) {
+  function openEditDialog(channelKey, chIdx, carrierIdx, productIdx) {
     var docRef, data;
     if (channelKey === "cpa") data = state.ratesCpa; else data = state.ratesOncall;
-    var p = data.channels[0].carriers[carrierIdx].products[productIdx];
-    editCtx = { channelKey: channelKey, carrierIdx: carrierIdx, productIdx: productIdx, before: JSON.parse(JSON.stringify(p)) };
-    el("editTitle").textContent = data.channels[0].carriers[carrierIdx].name + " · " + p.name;
+    var p = data.channels[chIdx].carriers[carrierIdx].products[productIdx];
+    editCtx = { channelKey: channelKey, chIdx: chIdx, carrierIdx: carrierIdx, productIdx: productIdx, before: JSON.parse(JSON.stringify(p)) };
+    el("editTitle").textContent = data.channels[chIdx].name + " · " + data.channels[chIdx].carriers[carrierIdx].name + " · " + p.name;
     el("e-internet").value = p.internet == null ? "" : p.internet;
     el("e-tv").value = p.tv == null ? "" : p.tv;
     el("e-stb").value = p.stb == null ? "" : p.stb;
@@ -498,7 +529,7 @@
     ev.preventDefault();
     var data = editCtx.channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
     var newData = JSON.parse(JSON.stringify(data));
-    var p = newData.channels[0].carriers[editCtx.carrierIdx].products[editCtx.productIdx];
+    var p = newData.channels[editCtx.chIdx].carriers[editCtx.carrierIdx].products[editCtx.productIdx];
     p.internet = numOrNull(el("e-internet").value);
     p.tv = numOrNull(el("e-tv").value);
     p.stb = numOrNull(el("e-stb").value);
@@ -514,8 +545,8 @@
       return db.collection("history").add({
         ts: firebase.firestore.FieldValue.serverTimestamp(),
         adminUid: state.uid, adminName: state.profile.name,
-        channel: editCtx.channelKey,
-        carrier: newData.channels[0].carriers[editCtx.carrierIdx].name,
+        channel: editCtx.channelKey + ":" + newData.channels[editCtx.chIdx].name,
+        carrier: newData.channels[editCtx.chIdx].carriers[editCtx.carrierIdx].name,
         product: p.name,
         diffs: diffs
       });
