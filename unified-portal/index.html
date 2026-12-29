@@ -83,21 +83,22 @@
   .schip { border: 1px solid var(--line-strong); background: var(--surface); padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .schip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   #quoteCalc { font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-  .qc-sheet { position: relative; background: #ffffff; border-radius: 20px; padding: 32px 36px 36px; margin-top: 10px; box-shadow: 0 1px 2px rgba(16,24,32,.04), 0 12px 32px rgba(16,24,32,.08); overflow: hidden; }
-  .qc-sheet-bar { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--qc-accent, var(--accent)); }
-  .qc-brand { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 22px; padding-bottom: 18px; border-bottom: 1px solid #eef0f2; }
-  .qc-brand .wordmark { font-size: 34px; font-weight: 900; letter-spacing: -.03em; color: var(--qc-accent, var(--accent)); line-height: 1; }
-  .qc-brand .sub { font-size: 11.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .12em; }
-  .qc-form { margin: 0 0 24px; display: flex; flex-direction: column; gap: 4px; }
-  .qc-form .form-grid { gap: 2px 20px; }
-  .qc-form .field { margin-bottom: 14px; }
-  .qc-form .field label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); font-weight: 700; }
-  .qc-form .field input, .qc-form .field select { border: 1.5px solid #e4e6ea; border-radius: 10px; padding: 10px 13px; font-size: 14.5px; font-weight: 600; color: var(--ink); background: #fafbfc; transition: border-color .15s; }
-  .qc-form .field input:focus, .qc-form .field select:focus { outline: none; border-color: var(--qc-accent, var(--accent)); background: #fff; }
-  .chk-inline { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 14px; }
-  .chk-inline input { width: 17px; height: 17px; accent-color: var(--qc-accent, var(--accent)); }
+  .qc-panel { position: sticky; top: 0; z-index: 5; background: #fff; border: 1px solid #e4e6ea; border-radius: 12px; margin-top: 10px; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; box-shadow: 0 2px 8px rgba(16,24,32,.04); }
+  .qc-panel label.qc-fld { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--ink-3); font-weight: 700; }
+  .qc-panel input, .qc-panel select { font: inherit; font-weight: 700; font-size: 14.5px; padding: 7px 10px; border: 2px solid var(--qc-accent, var(--accent)); border-radius: 8px; background: #fff; color: var(--ink); }
+  .qc-panel input[type="text"] { border-color: #e4e6ea; font-weight: 500; min-width: 140px; }
+  .qc-panel input[type="number"] { width: 84px; text-align: right; }
+  .qc-panel .chk-inline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding-bottom: 7px; }
+  .qc-panel .chk-inline input { width: 16px; height: 16px; accent-color: var(--qc-accent, var(--accent)); }
+  .qc-panel .qc-panel-btns { margin-left: auto; display: flex; gap: 8px; align-self: center; }
   #quoteCalc .btn.small { border-radius: 9px; border-color: var(--qc-accent, var(--accent)); color: var(--qc-accent, var(--accent)); font-weight: 700; }
-  .qc-total { margin: 4px 0 26px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; border: 0; border-radius: 16px; padding: 28px 32px; background: linear-gradient(135deg, var(--qc-accent-soft, var(--accent-soft)), #ffffff); box-shadow: inset 0 0 0 1.5px var(--qc-accent-line, var(--line)); }
+  .qc-page { max-width: 640px; margin: 16px auto 0; padding: 40px 32px 56px; display: flex; flex-direction: column; gap: 26px; background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgba(16,24,32,.04), 0 16px 40px rgba(16,24,32,.08); }
+  .qc-brand { display: flex; align-items: baseline; gap: 12px; }
+  .qc-brand .wordmark { font-size: 38px; font-weight: 900; letter-spacing: -.03em; color: var(--qc-accent, var(--accent)); line-height: 1; }
+  .qc-brand .sub { font-size: 11.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .12em; }
+  .qc-h1 { font-size: 26px; font-weight: 900; letter-spacing: -.02em; margin: 0; }
+  .qc-lead { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
+  .qc-total { margin: 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; border: 0; border-radius: 16px; padding: 28px 32px; background: linear-gradient(135deg, var(--qc-accent-soft, var(--accent-soft)), #ffffff); box-shadow: inset 0 0 0 1.5px var(--qc-accent-line, var(--line)); }
   .qc-total-main { border-right: 1px solid var(--qc-accent-line, var(--line)); padding-right: 24px; }
   .qc-total-label { font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
   .qc-total-amount { font-size: 46px; font-weight: 900; color: var(--qc-accent, var(--accent)); line-height: 1.05; letter-spacing: -.02em; }
@@ -105,9 +106,9 @@
   .qc-total-side div { display: flex; justify-content: space-between; gap: 12px; }
   .qc-total-side span { color: var(--ink-3); }
   .qc-total-side b { font-weight: 800; font-variant-numeric: tabular-nums; }
-  .qc-total-sub { font-size: 12.5px; color: var(--ink-3); margin: 6px 0; font-weight: 600; }
-  #qcOutHost h3 { font-size: 14.5px; font-weight: 800; margin: 24px 0 10px; color: var(--ink); }
-  #qcOutHost .btn { margin-top: 18px; border-radius: 11px; padding: 12px 22px; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .qc-total-sub { font-size: 12.5px; color: var(--ink-3); margin: 0; font-weight: 600; }
+  #qcOutHost { display: flex; flex-direction: column; gap: 22px; }
+  #qcOutHost h3 { font-size: 14.5px; font-weight: 800; margin: 0; color: var(--ink); }
   #quoteCalc .table-wrap { border-radius: 14px; border: 1px solid #eef0f2; overflow: hidden; box-shadow: 0 1px 2px rgba(16,24,32,.03); }
   #quoteCalc table.rates { min-width: 0; font-size: 13.5px; }
   #quoteCalc table.rates th { background: var(--qc-accent, var(--head)); color: #fff; font-weight: 700; padding: 11px 12px; }
@@ -116,8 +117,11 @@
   #quoteCalc table.rates td.hl, #quoteCalc table.rates tr.hl td { color: var(--qc-accent, var(--accent)); font-weight: 800; }
   #quoteCalc .empty { padding: 40px 0; text-align: center; color: var(--ink-3); }
   @media (max-width: 640px) {
-    .qc-sheet { padding: 22px 18px 26px; border-radius: 16px; }
-    .qc-brand .wordmark { font-size: 26px; }
+    .qc-panel { padding: 10px 12px; gap: 8px 10px; }
+    .qc-panel .qc-panel-btns { margin-left: 0; width: 100%; }
+    .qc-page { padding: 28px 18px 40px; gap: 20px; }
+    .qc-brand .wordmark { font-size: 28px; }
+    .qc-h1 { font-size: 21px; }
     .qc-total { grid-template-columns: 1fr; padding: 20px 20px; }
     .qc-total-main { border-right: 0; border-bottom: 1px solid var(--qc-accent-line, var(--line)); padding-right: 0; padding-bottom: 16px; }
     .qc-total-amount { font-size: 34px; }
@@ -814,22 +818,26 @@
         tabs.appendChild(b);
       });
       box.appendChild(tabs);
-      var sheet = h("div", { class: "qc-sheet" });
-      sheet.appendChild(h("div", { class: "qc-sheet-bar" }));
-      sheet.appendChild(h("div", { class: "qc-brand" }, [
-        h("span", { class: "wordmark", text: brand.word }),
-        h("span", { class: "sub", text: brand.sub })
-      ]));
-      box.appendChild(sheet);
       if (!P) {
-        sheet.appendChild(h("div", { class: "empty", text: "아직 등록된 단가 데이터가 없습니다." }));
+        box.appendChild(h("div", { class: "empty", text: "아직 등록된 단가 데이터가 없습니다." }));
         quoteCalcBuilt = { key: key, hadData: false };
         return;
       }
-      var formHost = h("div", { class: "qc-form" });
-      sheet.appendChild(formHost);
-      sheet.appendChild(h("div", { id: "qcOutHost" }));
-      buildQuoteForm(state.topChannel, curCarrier, P, formHost);
+      var panel = h("div", { class: "qc-panel" });
+      box.appendChild(panel);
+      var page = h("main", { class: "qc-page" });
+      page.appendChild(h("div", { class: "qc-brand" }, [
+        h("span", { class: "wordmark", text: brand.word }),
+        h("span", { class: "sub", text: brand.sub })
+      ]));
+      var qcTitle = brand.word + " " + (state.topChannel === "corp" ? "기업 회선" : "멀티라인") + " 자동 견적서";
+      page.appendChild(h("header", {}, [
+        h("h1", { class: "qc-h1", text: qcTitle }),
+        h("div", { class: "qc-lead", id: "qcLead" })
+      ]));
+      page.appendChild(h("div", { id: "qcOutHost" }));
+      box.appendChild(page);
+      buildQuoteForm(state.topChannel, curCarrier, P, panel);
       quoteCalcBuilt = { key: key, hadData: true };
     }
     if (P) renderQuoteResult(state.topChannel, curCarrier, P);
@@ -837,7 +845,7 @@
   function buildQuoteForm(topChannel, carrierKey, P, host) {
     var fullKey = topChannel + "_" + carrierKey;
     var inp = qInputs(fullKey);
-    function field(label, inputEl) { return h("div", { class: "field" }, [h("label", { text: label }), inputEl]); }
+    function field(label, inputEl) { return label ? h("label", { class: "qc-fld" }, [h("span", { text: label }), inputEl]) : inputEl; }
     function numInput(val, min, onChange) {
       var i = h("input", { type: "number", min: String(min) });
       i.value = String(val);
@@ -863,52 +871,62 @@
       i.addEventListener("input", function () { onChange(i.value); renderQuoteResult(topChannel, carrierKey, P); });
       return i;
     }
-    var grid = h("div", { class: "form-grid" });
     if (topChannel === "multiline" && carrierKey === "kt") {
-      grid.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
+      host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
     } else if (topChannel === "multiline" && carrierKey === "lg") {
-      grid.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
-      grid.appendChild(field("구분", selInput(["new", "re"], function (k) { return k === "new" ? "신규" : "재약정"; }, inp.type, function (v) {
+      host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
+      host.appendChild(field("구분", selInput(["new", "re"], function (k) { return k === "new" ? "신규" : "재약정"; }, inp.type, function (v) {
         inp.type = v; var t = P.types[v];
         if (t.terms.indexOf(Number(inp.term)) === -1) inp.term = String(t.terms[0]);
         if (t.tv.indexOf(inp.tv) === -1) inp.tv = t.tv[0];
         quoteCalcBuilt.key = null; renderQuoteCalcView();
       })));
       var curType = P.types[inp.type];
-      grid.appendChild(field("약정", selInput(curType.terms.map(String), function (k) { return k + "년"; }, String(inp.term), function (v) { inp.term = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("인터넷", selInput(Object.keys(P.net), function (k) { return P.net[k].name; }, inp.net, function (v) { inp.net = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("IPTV", selInput(curType.tv, function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("", chkInput(inp.disc, "인터넷 회선당 할인", function (v) { inp.disc = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("", chkInput(inp.settop, "셋탑임대료 반영", function (v) { inp.settop = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("약정", selInput(curType.terms.map(String), function (k) { return k + "년"; }, String(inp.term), function (v) { inp.term = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("인터넷", selInput(Object.keys(P.net), function (k) { return P.net[k].name; }, inp.net, function (v) { inp.net = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("IPTV", selInput(curType.tv, function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("", chkInput(inp.disc, "인터넷 회선당 할인", function (v) { inp.disc = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("", chkInput(inp.settop, "셋탑임대료 반영", function (v) { inp.settop = v; renderQuoteResult(topChannel, carrierKey, P); })));
       if (inp.type === "re") {
-        grid.appendChild(field("", chkInput(inp.adult, "성인방송 추가", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
-        if (inp.adult) grid.appendChild(field("성인방송 회선수", numInput(inp.adultQty, 1, function (v) { inp.adultQty = v; })));
+        host.appendChild(field("", chkInput(inp.adult, "성인방송 추가", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
+        if (inp.adult) host.appendChild(field("성인방송 회선수", numInput(inp.adultQty, 1, function (v) { inp.adultQty = v; })));
       }
     } else if (topChannel === "multiline" && carrierKey === "sk") {
-      grid.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
-      grid.appendChild(field("인터넷", selInput(Object.keys(P.net), function (k) { return P.net[k].name; }, inp.net, function (v) { inp.net = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("IPTV", selInput(Object.keys(P.tv), function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("셋탑박스", selInput(Object.keys(P.stb), function (k) { return P.stb[k].name; }, inp.stb, function (v) { inp.stb = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("Wi-Fi", selInput(Object.keys(P.wifi), function (k) { return P.wifi[k].name; }, inp.wifi, function (v) { inp.wifi = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("성인방송", selInput(Object.keys(P.adult), function (k) { return P.adult[k].name; }, inp.adult, function (v) { inp.adult = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      grid.appendChild(field("요금할인(선납권)", selInput(Object.keys(P.pre), function (k) { return P.pre[k]; }, String(inp.pre), function (v) { inp.pre = Number(v); renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
+      host.appendChild(field("인터넷", selInput(Object.keys(P.net), function (k) { return P.net[k].name; }, inp.net, function (v) { inp.net = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("IPTV", selInput(Object.keys(P.tv), function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("셋탑박스", selInput(Object.keys(P.stb), function (k) { return P.stb[k].name; }, inp.stb, function (v) { inp.stb = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("Wi-Fi", selInput(Object.keys(P.wifi), function (k) { return P.wifi[k].name; }, inp.wifi, function (v) { inp.wifi = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("성인방송", selInput(Object.keys(P.adult), function (k) { return P.adult[k].name; }, inp.adult, function (v) { inp.adult = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      host.appendChild(field("요금할인(선납권)", selInput(Object.keys(P.pre), function (k) { return P.pre[k]; }, String(inp.pre), function (v) { inp.pre = Number(v); renderQuoteResult(topChannel, carrierKey, P); })));
     } else if (topChannel === "corp" && carrierKey === "lg") {
-      grid.appendChild(field("회선수(TV)", numInput(inp.tv, 1, function (v) { inp.tv = v; if (!inp.routerTouched) { inp.router = Math.ceil(v / P.tvPerRouter); el("qcRouterInput").value = String(inp.router); } })));
+      host.appendChild(field("회선수(TV)", numInput(inp.tv, 1, function (v) { inp.tv = v; if (!inp.routerTouched) { inp.router = Math.ceil(v / P.tvPerRouter); el("qcRouterInput").value = String(inp.router); } })));
       var routerEl = numInput(inp.router, 0, function (v) { inp.router = v; inp.routerTouched = true; });
       routerEl.id = "qcRouterInput";
-      grid.appendChild(field("L2라우터 수량", routerEl));
-      grid.appendChild(field("UHD4 셋탑 수량", numInput(inp.uhd, 0, function (v) { inp.uhd = v; })));
-      grid.appendChild(field("", chkInput(inp.adult, "성인방송 추가(숙박업소 무상)", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
-      if (inp.adult) grid.appendChild(field("성인방송 회선수", numInput(inp.adultQty, 1, function (v) { inp.adultQty = v; })));
+      host.appendChild(field("L2라우터 수량", routerEl));
+      host.appendChild(field("UHD4 셋탑 수량", numInput(inp.uhd, 0, function (v) { inp.uhd = v; })));
+      host.appendChild(field("", chkInput(inp.adult, "성인방송 추가(숙박업소 무상)", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
+      if (inp.adult) host.appendChild(field("성인방송 회선수", numInput(inp.adultQty, 1, function (v) { inp.adultQty = v; })));
     }
-    grid.appendChild(field("견적일자", textInput(inp.date, function (v) { inp.date = v; })));
-    grid.appendChild(field("수신", textInput(inp.to, function (v) { inp.to = v; })));
-    host.appendChild(grid);
+    host.appendChild(field("견적일자", textInput(inp.date, function (v) { inp.date = v; updateQcLead(topChannel, carrierKey); })));
+    host.appendChild(field("수신", textInput(inp.to, function (v) { inp.to = v; updateQcLead(topChannel, carrierKey); })));
+    var btns = h("div", { class: "qc-panel-btns" });
     if (state.profile && state.profile.role === "admin") {
       var editBtn = h("button", { type: "button", class: "btn small", text: "단가 수정" });
       editBtn.addEventListener("click", function () { openPriceEditDialog(topChannel, carrierKey, P); });
-      host.appendChild(editBtn);
+      btns.appendChild(editBtn);
     }
+    host.appendChild(btns);
+    updateQcLead(topChannel, carrierKey);
+  }
+  function updateQcLead(topChannel, carrierKey) {
+    var lead = el("qcLead"); if (!lead) return;
+    var fullKey = topChannel + "_" + carrierKey;
+    var inp = qInputs(fullKey);
+    var parts = [];
+    if (inp.to) parts.push(inp.to + " 귀하");
+    parts.push((inp.date || todayStr()) + " 기준");
+    lead.textContent = parts.join(" · ");
   }
   function renderQuoteResult(topChannel, carrierKey, P) {
     var fullKey = topChannel + "_" + carrierKey;
