@@ -88,8 +88,11 @@
   .qc-panel input, .qc-panel select { font: inherit; font-weight: 700; font-size: 14.5px; padding: 7px 10px; border: 2px solid var(--qc-accent, var(--accent)); border-radius: 8px; background: #fff; color: var(--ink); }
   .qc-panel input[type="text"] { border-color: #e4e6ea; font-weight: 500; min-width: 140px; }
   .qc-panel input[type="number"] { width: 84px; text-align: right; }
-  .qc-panel .chk-inline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding-bottom: 7px; }
-  .qc-panel .chk-inline input { width: 16px; height: 16px; accent-color: var(--qc-accent, var(--accent)); }
+  .chk-inline { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+  .chk-inline input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 14px; margin-top: 6px; }
+  .qc-panel .chk-inline { font-size: 12.5px; padding-bottom: 7px; }
+  .qc-panel .chk-inline input { accent-color: var(--qc-accent, var(--accent)); }
   .qc-panel .qc-panel-btns { margin-left: auto; display: flex; gap: 8px; align-self: center; }
   #quoteCalc .btn.small { border-radius: 9px; border-color: var(--qc-accent, var(--accent)); color: var(--qc-accent, var(--accent)); font-weight: 700; }
   .qc-page { max-width: 640px; margin: 16px auto 0; padding: 40px 32px 56px; display: flex; flex-direction: column; gap: 26px; background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgba(16,24,32,.04), 0 16px 40px rgba(16,24,32,.08); }
@@ -192,8 +195,8 @@
     <nav class="tabs" role="tablist">
       <button type="button" data-view="rates" aria-selected="true">요금표</button>
       <button type="button" data-view="requests">사은품 요청</button>
-      <button type="button" data-view="accounts" class="admin-only" hidden>계정 관리</button>
-      <button type="button" data-view="history" class="admin-only" hidden>변경 이력</button>
+      <button type="button" data-view="accounts" data-perm="accountManage" hidden>계정 관리</button>
+      <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden>변경 이력</button>
     </nav>
 
     <!-- 요금표 -->
@@ -306,6 +309,16 @@
         <option value="admin">관리자</option>
       </select>
     </div>
+    <div class="field">
+      <label>세부 권한 (역할별 기본값에서 개별 조정 가능)</label>
+      <div class="perm-grid" id="n-perms">
+        <label class="chk-inline"><input type="checkbox" id="perm-tabMultiline"> 멀티라인 탭 보기</label>
+        <label class="chk-inline"><input type="checkbox" id="perm-tabCorp"> 기업 탭 보기</label>
+        <label class="chk-inline"><input type="checkbox" id="perm-priceEdit"> 단가 수정</label>
+        <label class="chk-inline"><input type="checkbox" id="perm-accountManage"> 계정 관리</label>
+        <label class="chk-inline"><input type="checkbox" id="perm-historyView"> 변경 이력 열람</label>
+      </div>
+    </div>
     <div class="sheet-actions">
       <button type="button" class="btn" id="acctCancel">취소</button>
       <button type="submit" class="btn primary" id="acctSubmit">저장</button>
@@ -383,6 +396,22 @@
 
   function isAdmin() { return state.profile && state.profile.role === "admin"; }
   function isLeadOrAdmin() { return state.profile && (state.profile.role === "teamlead" || state.profile.role === "admin"); }
+  function defaultPerms(role) {
+    return {
+      tabMultiline: role === "admin" || role === "sales" || role === "teamlead",
+      tabCorp: role === "admin" || role === "sales" || role === "teamlead",
+      priceEdit: role === "admin",
+      accountManage: role === "admin",
+      historyView: role === "admin" || role === "teamlead"
+    };
+  }
+  function hasPerm(key) {
+    if (!state.profile) return false;
+    if (state.profile.role === "admin") return true;
+    var d = defaultPerms(state.profile.role);
+    var p = state.profile.perms;
+    return p && p[key] != null ? !!p[key] : !!d[key];
+  }
 
   /* =============== 로그인 =============== */
   function showLogin(msg) {
@@ -418,10 +447,13 @@
     el("whoTeam").textContent = state.profile.team ? "(" + state.profile.team + ")" : "";
     var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" }[state.profile.role] || state.profile.role;
     el("whoRole").textContent = roleLabel;
-    document.querySelectorAll(".admin-only").forEach(function (b) { b.hidden = !isAdmin(); });
+    document.querySelectorAll("[data-perm]").forEach(function (b) { b.hidden = !hasPerm(b.dataset.perm); });
+    var canSeeHistory = hasPerm("historyView") || hasPerm("priceEdit") || hasPerm("accountManage");
+    el("navHistory").hidden = !canSeeHistory;
     subscribeRates();
     subscribeRequests();
-    if (isAdmin()) { subscribeAccounts(); subscribeHistory(); }
+    if (hasPerm("accountManage")) subscribeAccounts();
+    if (canSeeHistory) subscribeHistory();
     showView("rates");
   }
 
@@ -439,9 +471,17 @@
     b.addEventListener("click", function () { state.topChannel = pair[0]; state.ratesCarrier = "all"; state.subChannel = 0; state.ratesSpeed = "all"; renderTopChannelSeg(); renderRatesView(); });
     topChannelSeg.appendChild(b);
   });
+  var TOP_CHANNEL_PERM = { multiline: "tabMultiline", corp: "tabCorp" };
+  function topChannelVisible(key) { var p = TOP_CHANNEL_PERM[key]; return !p || hasPerm(p); }
   function renderTopChannelSeg() {
+    if (!topChannelVisible(state.topChannel)) {
+      var fallback = TOP_CHANNELS.filter(function (c) { return topChannelVisible(c[0]); })[0];
+      state.topChannel = fallback ? fallback[0] : "cpa";
+    }
     Array.prototype.forEach.call(topChannelSeg.children, function (b, i) {
-      b.setAttribute("aria-pressed", String(TOP_CHANNELS[i][0] === state.topChannel));
+      var key = TOP_CHANNELS[i][0];
+      b.hidden = !topChannelVisible(key);
+      b.setAttribute("aria-pressed", String(key === state.topChannel));
     });
     el("rateModeSeg").hidden = state.topChannel !== "oncall";
   }
@@ -558,7 +598,7 @@
       var quoteBtn = h("button", { type: "button", class: "btn small", text: "견적서" });
       quoteBtn.addEventListener("click", function () { openQuoteDialog(c.name, p); });
       actions.appendChild(quoteBtn);
-      if (isAdmin() && channelKey) {
+      if (hasPerm("priceEdit") && channelKey) {
         var editBtn = h("button", { type: "button", class: "btn small", text: "수정", style: "margin-left:6px" });
         editBtn.addEventListener("click", function () { openEditDialog(channelKey, chIdx, carrierIdx, pIdx); });
         actions.appendChild(editBtn);
@@ -909,7 +949,7 @@
     host.appendChild(field("견적일자", textInput(inp.date, function (v) { inp.date = v; updateQcLead(topChannel, carrierKey); })));
     host.appendChild(field("수신", textInput(inp.to, function (v) { inp.to = v; updateQcLead(topChannel, carrierKey); })));
     var btns = h("div", { class: "qc-panel-btns" });
-    if (state.profile && state.profile.role === "admin") {
+    if (hasPerm("priceEdit")) {
       var editBtn = h("button", { type: "button", class: "btn small", text: "단가 수정" });
       editBtn.addEventListener("click", function () { openPriceEditDialog(topChannel, carrierKey, P); });
       btns.appendChild(editBtn);
@@ -1338,6 +1378,10 @@
       box.appendChild(row);
     });
   }
+  var PERM_KEYS = ["tabMultiline", "tabCorp", "priceEdit", "accountManage", "historyView"];
+  function fillPermChecks(perms) { PERM_KEYS.forEach(function (k) { el("perm-" + k).checked = !!perms[k]; }); }
+  function readPermChecks() { var o = {}; PERM_KEYS.forEach(function (k) { o[k] = el("perm-" + k).checked; }); return o; }
+  el("n-role").addEventListener("change", function () { fillPermChecks(defaultPerms(el("n-role").value)); });
   var acctEditCtx = null;
   el("newAcctBtn").addEventListener("click", function () {
     acctEditCtx = null;
@@ -1345,10 +1389,11 @@
     el("acctDialogTitle").textContent = "계정 추가";
     el("n-id-field").hidden = false; el("n-pw-field").hidden = false;
     el("n-id").required = true; el("n-pw").required = true;
+    fillPermChecks(defaultPerms(el("n-role").value));
     el("acctDialog").showModal();
   });
   function openAcctEditDialog(a) {
-    acctEditCtx = { uid: a.uid, before: { name: a.name, team: a.team || "", role: a.role } };
+    acctEditCtx = { uid: a.uid, before: { name: a.name, team: a.team || "", role: a.role, perms: a.perms || defaultPerms(a.role) } };
     el("acctForm").reset();
     el("acctDialogTitle").textContent = "계정 수정 (" + a.username + ")";
     el("n-id-field").hidden = true; el("n-pw-field").hidden = true;
@@ -1356,6 +1401,7 @@
     el("n-name").value = a.name || "";
     el("n-team").value = a.team || "";
     el("n-role").value = a.role || "counselor";
+    fillPermChecks(Object.assign({}, defaultPerms(a.role), a.perms || {}));
     el("acctDialog").showModal();
   }
   el("acctCancel").addEventListener("click", function () { el("acctDialog").close(); });
@@ -1364,9 +1410,10 @@
     var name = el("n-name").value.trim();
     var team = el("n-team").value.trim();
     var role = el("n-role").value;
+    var perms = readPermChecks();
     var btn = el("acctSubmit"); btn.disabled = true;
     if (acctEditCtx) {
-      var after = { name: name, team: team, role: role };
+      var after = { name: name, team: team, role: role, perms: perms };
       var diffs = [];
       diffLeaf(acctEditCtx.before, after, "계정", diffs);
       db.collection("profiles").doc(acctEditCtx.uid).update(after).then(function () {
@@ -1387,7 +1434,7 @@
     if (pw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); btn.disabled = false; return; }
     var secondaryApp = firebase.initializeApp(firebaseConfig, "secondary-" + Date.now());
     secondaryApp.auth().createUserWithEmailAndPassword(synthEmail(username), pw).then(function (cred) {
-      return db.collection("profiles").doc(cred.user.uid).set({ username: username, name: name, team: team, role: role, active: true });
+      return db.collection("profiles").doc(cred.user.uid).set({ username: username, name: name, team: team, role: role, perms: perms, active: true });
     }).then(function () {
       return secondaryApp.auth().signOut();
     }).then(function () {
