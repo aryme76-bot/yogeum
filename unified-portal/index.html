@@ -266,8 +266,8 @@
 <dialog class="sheet" id="acctDialog">
   <form class="sheet-inner" id="acctForm">
     <h2 id="acctDialogTitle">계정 추가</h2>
-    <div class="field"><label>아이디</label><input id="n-id" required></div>
-    <div class="field"><label>비밀번호 (6자 이상)</label><input id="n-pw" required></div>
+    <div class="field" id="n-id-field"><label>아이디</label><input id="n-id" required></div>
+    <div class="field" id="n-pw-field"><label>비밀번호 (6자 이상)</label><input id="n-pw" required></div>
     <div class="field"><label>이름</label><input id="n-name" required></div>
     <div class="field"><label>팀</label><input id="n-team" placeholder="예: 3팀"></div>
     <div class="field"><label>권한</label>
@@ -1272,10 +1272,10 @@
       renderAccounts();
     }).catch(function (e) { console.error(e); });
   }
+  var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" };
   function renderAccounts() {
     var box = el("acctList"); box.innerHTML = "";
     if (!state.accounts.length) { box.appendChild(h("div", { class: "empty", text: "계정이 없습니다." })); return; }
-    var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" };
     state.accounts.forEach(function (a) {
       var row = h("div", { class: "acct-row" }, [
         h("span", { text: a.username }),
@@ -1283,6 +1283,9 @@
         h("span", { text: a.team || "-" }),
         h("span", { text: (roleLabel[a.role] || a.role) + (a.active === false ? " (비활성)" : "") })
       ]);
+      var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
+      editBtn.addEventListener("click", function () { openAcctEditDialog(a); });
+      row.appendChild(editBtn);
       var toggleBtn = h("button", { type: "button", class: "btn small", text: a.active === false ? "활성화" : "비활성화" });
       toggleBtn.addEventListener("click", function () {
         db.collection("profiles").doc(a.uid).update({ active: a.active === false ? true : false }).then(subscribeAccounts);
@@ -1291,19 +1294,53 @@
       box.appendChild(row);
     });
   }
+  var acctEditCtx = null;
   el("newAcctBtn").addEventListener("click", function () {
-    el("acctForm").reset(); el("acctDialog").showModal();
+    acctEditCtx = null;
+    el("acctForm").reset();
+    el("acctDialogTitle").textContent = "계정 추가";
+    el("n-id-field").hidden = false; el("n-pw-field").hidden = false;
+    el("n-id").required = true; el("n-pw").required = true;
+    el("acctDialog").showModal();
   });
+  function openAcctEditDialog(a) {
+    acctEditCtx = { uid: a.uid, before: { name: a.name, team: a.team || "", role: a.role } };
+    el("acctForm").reset();
+    el("acctDialogTitle").textContent = "계정 수정 (" + a.username + ")";
+    el("n-id-field").hidden = true; el("n-pw-field").hidden = true;
+    el("n-id").required = false; el("n-pw").required = false;
+    el("n-name").value = a.name || "";
+    el("n-team").value = a.team || "";
+    el("n-role").value = a.role || "counselor";
+    el("acctDialog").showModal();
+  }
   el("acctCancel").addEventListener("click", function () { el("acctDialog").close(); });
   el("acctForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var username = el("n-id").value.trim();
-    var pw = el("n-pw").value;
     var name = el("n-name").value.trim();
     var team = el("n-team").value.trim();
     var role = el("n-role").value;
-    if (pw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); return; }
     var btn = el("acctSubmit"); btn.disabled = true;
+    if (acctEditCtx) {
+      var after = { name: name, team: team, role: role };
+      var diffs = [];
+      diffLeaf(acctEditCtx.before, after, "계정", diffs);
+      db.collection("profiles").doc(acctEditCtx.uid).update(after).then(function () {
+        if (!diffs.length) return;
+        return db.collection("history").add({
+          ts: firebase.firestore.FieldValue.serverTimestamp(),
+          adminUid: state.uid, adminName: state.profile.name,
+          channel: "계정", carrier: acctEditCtx.uid, product: name,
+          diffs: diffs
+        });
+      }).then(function () {
+        btn.disabled = false; el("acctDialog").close(); subscribeAccounts();
+      }).catch(function (e) { btn.disabled = false; alert("계정 수정 실패: " + e.message); });
+      return;
+    }
+    var username = el("n-id").value.trim();
+    var pw = el("n-pw").value;
+    if (pw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); btn.disabled = false; return; }
     var secondaryApp = firebase.initializeApp(firebaseConfig, "secondary-" + Date.now());
     secondaryApp.auth().createUserWithEmailAndPassword(synthEmail(username), pw).then(function (cred) {
       return db.collection("profiles").doc(cred.user.uid).set({ username: username, name: name, team: team, role: role, active: true });
