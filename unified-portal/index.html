@@ -82,12 +82,23 @@
   .schip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .qc-form { margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
   .chk-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
-  .qc-total { margin: 12px 0; display: flex; flex-direction: column; gap: 4px; border-color: var(--accent); }
-  .qc-total-label { font-size: 13px; color: var(--ink-2); }
-  .qc-total-amount { font-size: 28px; font-weight: 900; color: var(--accent); }
+  .qc-brand { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; }
+  .qc-brand .wordmark { font-size: 26px; font-weight: 900; letter-spacing: -.02em; color: var(--qc-accent, var(--accent)); line-height: 1; }
+  .qc-brand .sub { font-size: 11.5px; color: var(--ink-3); letter-spacing: .06em; }
+  .qc-total { margin: 12px 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; border: 2px solid var(--qc-accent, var(--accent)); background: var(--qc-accent-soft, var(--accent-soft)); }
+  .qc-total-main { border-right: 1px solid var(--qc-accent-line, var(--line)); padding-right: 20px; }
+  .qc-total-label { font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+  .qc-total-amount { font-size: 38px; font-weight: 900; color: var(--qc-accent, var(--accent)); line-height: 1.1; }
+  .qc-total-side { display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 13.5px; }
+  .qc-total-side div { display: flex; justify-content: space-between; gap: 12px; }
+  .qc-total-side b { font-weight: 700; }
   .qc-total-sub { font-size: 12.5px; color: var(--ink-3); margin: 4px 0; }
   #qcOutHost h3 { font-size: 14px; margin: 16px 0 8px; }
   #qcOutHost .btn { margin-top: 12px; }
+  #quoteCalc table.rates th { background: var(--qc-accent, var(--head)); color: #fff; }
+  #quoteCalc .btn.primary { background: var(--qc-accent, var(--accent)); border-color: var(--qc-accent, var(--accent)); }
+  #quoteCalc table.rates td.hl, #quoteCalc table.rates tr.hl td { color: var(--qc-accent, var(--accent)); font-weight: 700; }
+  @media (max-width: 640px) { .qc-total { grid-template-columns: 1fr; } .qc-total-main { border-right: 0; border-bottom: 1px solid var(--qc-accent-line, var(--line)); padding-right: 0; padding-bottom: 14px; } }
   .policy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px 15px 15px; }
   .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
   .pcard h4 { font-size: 12px; font-weight: 700; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; margin: 0; }
@@ -746,6 +757,11 @@
     tbl.appendChild(tb);
     return tbl;
   }
+  var QC_BRANDS = {
+    kt: { color: "#e4002b", soft: "#fff2f3", line: "#f2a7b1", word: "KT", sub: "BUSINESS SOLUTION" },
+    lg: { color: "#e6007e", soft: "#fff0f7", line: "#f3a6cf", word: "LG U+", sub: "BUSINESS MULTI LINE" },
+    sk: { color: "#e8542a", soft: "#fff3ee", line: "#f5b79f", word: "SK broadband", sub: "BUSINESS · B tv" }
+  };
   var quoteCalcBuilt = { key: null, hadData: false };
   function renderQuoteCalcView() {
     var box = el("quoteCalc");
@@ -756,6 +772,10 @@
     var P = getQuoteP(state.topChannel, curCarrier);
     var key = state.topChannel + "_" + curCarrier;
     var needRebuild = quoteCalcBuilt.key !== key || (!quoteCalcBuilt.hadData && !!P);
+    var brand = QC_BRANDS[curCarrier] || QC_BRANDS.kt;
+    box.style.setProperty("--qc-accent", brand.color);
+    box.style.setProperty("--qc-accent-soft", brand.soft);
+    box.style.setProperty("--qc-accent-line", brand.line);
     if (needRebuild) {
       box.innerHTML = "";
       var tabs = h("div", { class: "ctabs" });
@@ -769,6 +789,10 @@
         tabs.appendChild(b);
       });
       box.appendChild(tabs);
+      box.appendChild(h("div", { class: "qc-brand" }, [
+        h("span", { class: "wordmark", text: brand.word }),
+        h("span", { class: "sub", text: brand.sub })
+      ]));
       if (!P) {
         box.appendChild(h("div", { class: "empty", text: "아직 등록된 단가 데이터가 없습니다." }));
         quoteCalcBuilt = { key: key, hadData: false };
@@ -870,9 +894,14 @@
     else if (topChannel === "corp" && carrierKey === "lg") d = computeCorpLg(P, inp.tv, inp.router, inp.uhd, inp.adult, inp.adultQty);
     if (!d) return;
     out.appendChild(h("div", { class: "card qc-total" }, [
-      h("div", { class: "qc-total-label", text: "월 납부 예상금액 (VAT 포함)" }),
-      h("div", { class: "qc-total-amount", text: won(d.total) + "원" }),
-      h("div", { class: "qc-total-sub", text: "공급가액 " + won(d.supply) + "원 · 부가세 " + won(d.vat) + "원" })
+      h("div", { class: "qc-total-main" }, [
+        h("div", { class: "qc-total-label", text: "월 납부 예상금액 (VAT 포함)" }),
+        h("div", { class: "qc-total-amount", text: won(d.total) + "원" })
+      ]),
+      h("div", { class: "qc-total-side" }, [
+        h("div", null, [h("span", { text: "공급가액" }), h("b", { text: won(d.supply) + "원" })]),
+        h("div", null, [h("span", { text: "부가세 10%" }), h("b", { text: won(d.vat) + "원" })])
+      ])
     ]));
     out.appendChild(h("div", { class: "table-wrap" }, [qLines(d.lines)]));
     if (d.inst) {
@@ -888,8 +917,9 @@
     saveBtn.addEventListener("click", function () { saveQuoteCalcJpg(topChannel, carrierKey, d, inp); });
     out.appendChild(saveBtn);
   }
-  function renderCalcQuoteCanvas(title, meta, lines, totals) {
+  function renderCalcQuoteCanvas(title, meta, lines, totals, brand) {
     var S = 2;
+    var ACC = (brand && brand.color) || "#0d6b66", SOFT = (brand && brand.soft) || "#e1f0ee";
     var W = 520 * S, PAD = 26 * S, contentW = W - PAD * 2;
     var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
     var rowH = 34 * S, boxH = 76 * S;
@@ -900,12 +930,12 @@
     var ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
     var cy = PAD;
-    ctx.textAlign = "left"; ctx.fillStyle = "#0d6b66"; ctx.font = "900 " + (19 * S) + "px " + FONT;
+    ctx.textAlign = "left"; ctx.fillStyle = ACC; ctx.font = "900 " + (19 * S) + "px " + FONT;
     ctx.fillText(title, PAD, cy + 19 * S);
     ctx.textAlign = "right"; ctx.fillStyle = "#8b96a3"; ctx.font = (11.5 * S) + "px " + FONT;
     ctx.fillText(meta.date || "", W - PAD, cy + 17 * S);
     cy += 24 * S;
-    ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 3 * S;
+    ctx.strokeStyle = ACC; ctx.lineWidth = 3 * S;
     ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke();
     cy += 16 * S;
     if (meta.to) {
@@ -921,15 +951,15 @@
       ctx.textAlign = "left"; ctx.fillStyle = "#5b6876"; ctx.font = (12.5 * S) + "px " + FONT;
       var label = (l.svc || "") + (l.kind ? " · " + l.kind : "") + (l.prod && l.prod !== "-" ? " (" + l.prod + ")" : "") + " × " + l.qty;
       ctx.fillText(label, PAD + 12 * S, ry + rowH / 2 + 4 * S);
-      ctx.textAlign = "right"; ctx.fillStyle = l.hl ? "#0d6b66" : "#16202a"; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
+      ctx.textAlign = "right"; ctx.fillStyle = l.hl ? ACC : "#16202a"; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
       ctx.fillText(won(l.total) + "원", PAD + contentW - 12 * S, ry + rowH / 2 + 4 * S);
     });
     ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S;
     roundRectPath(ctx, PAD, tableTop, contentW, rowH * lines.length, 10 * S); ctx.stroke();
     cy = tableTop + rowH * lines.length + 16 * S;
-    ctx.fillStyle = "#e1f0ee"; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.fill();
-    ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 1.5 * S; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.stroke();
-    ctx.textAlign = "left"; ctx.fillStyle = "#0d6b66"; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
+    ctx.fillStyle = SOFT; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.fill();
+    ctx.strokeStyle = ACC; ctx.lineWidth = 1.5 * S; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.stroke();
+    ctx.textAlign = "left"; ctx.fillStyle = ACC; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
     ctx.fillText("월 합계 (VAT 포함)", PAD + 16 * S, cy + 24 * S);
     ctx.font = "900 " + (24 * S) + "px " + FONT;
     ctx.fillText(won(totals.total) + "원", PAD + 16 * S, cy + 56 * S);
@@ -946,7 +976,7 @@
     };
     var title = titleMap[carrierKey] || "자동 견적서";
     var meta = { date: inp.date, to: (inp.to || "고객사") + " 귀중" };
-    var canvas = renderCalcQuoteCanvas(title, meta, d.lines, d);
+    var canvas = renderCalcQuoteCanvas(title, meta, d.lines, d, QC_BRANDS[carrierKey]);
     canvas.toBlob(function (blob) {
       if (!blob) { alert("이미지 생성 실패"); return; }
       var url = URL.createObjectURL(blob);
