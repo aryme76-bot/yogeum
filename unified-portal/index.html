@@ -131,6 +131,49 @@
   #quoteCalc .btn.primary { background: var(--qc-accent, var(--accent)); border-color: var(--qc-accent, var(--accent)); }
   #quoteCalc table.rates td.hl, #quoteCalc table.rates tr.hl td { color: var(--qc-accent, var(--accent)); font-weight: 800; }
   #quoteCalc .empty { padding: 40px 0; text-align: center; color: var(--ink-3); }
+  .qc-meta { background: #f3f3f5; border-radius: 14px; padding: 16px 20px; display: grid; grid-template-columns: auto auto; column-gap: 40px; row-gap: 8px; font-size: 13.5px; }
+  .qc-meta dt { color: var(--ink-3); margin: 0; }
+  .qc-meta dd { margin: 0; text-align: right; font-weight: 600; }
+  .qc-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .qc-section-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink); }
+  .qc-section-head small { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .qc-fld-label { font-size: 11.5px; color: var(--ink-3); font-weight: 700; margin-top: 4px; }
+  #quoteCalc table.rates th, #quoteCalc table.rates td { white-space: nowrap; text-align: center; }
+  #quoteCalc table.rates td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #quoteCalc table.rates td.vat { color: var(--ink-3); font-size: 12px; }
+  .qc-calc { background: #f3f3f5; border-radius: 14px; padding: 18px 22px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
+  .qc-calc .formula-label { font-size: 13px; color: var(--ink-3); margin-bottom: 8px; font-weight: 700; }
+  .qc-calc .formula-expr { font-size: 12.5px; line-height: 1.7; word-break: break-all; color: var(--ink-2); }
+  .qc-calc .formula-result { font-size: 14.5px; color: var(--qc-accent, var(--accent)); font-weight: 700; margin-top: 6px; }
+  .qc-calc .sum { border-left: 1px solid var(--line); padding-left: 22px; display: grid; grid-template-columns: auto auto; row-gap: 8px; column-gap: 16px; font-size: 13.5px; align-content: center; }
+  .qc-calc .sum dt { margin: 0; color: var(--ink-3); }
+  .qc-calc .sum dd { margin: 0; text-align: right; font-weight: 600; }
+  .qc-calc .sum dt.grand-dt { color: var(--ink); font-weight: 800; }
+  .qc-calc .sum dd.grand-dd { color: var(--qc-accent, var(--accent)); font-weight: 900; font-size: 18px; }
+  .qc-cmp { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .qc-cmp .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .qc-cmp .tile.on { border-color: var(--qc-accent, var(--accent)); background: var(--qc-accent-soft, var(--accent-soft)); }
+  .qc-cmp .tile .t { font-size: 12px; color: var(--ink-3); }
+  .qc-cmp .tile .v { font-size: 17px; font-weight: 900; color: var(--ink); }
+  .qc-cmp .tile.on .v { color: var(--qc-accent, var(--accent)); }
+  .qc-cmp .tile .s { font-size: 11.5px; color: var(--ink-3); }
+  .qc-notice { border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; margin: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .qc-notice li { position: relative; padding-left: 16px; }
+  .qc-notice li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--qc-accent, var(--accent)); }
+  .qc-forms { display: flex; gap: 10px; flex-wrap: wrap; }
+  .qc-forms a { flex: 1 1 200px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; text-decoration: none; color: var(--ink); font-size: 13px; font-weight: 700; }
+  .qc-forms a:hover { border-color: var(--qc-accent, var(--accent)); color: var(--qc-accent, var(--accent)); }
+  .qc-tvslot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; padding: 10px 12px; border: 1px solid #e4e6ea; border-radius: 10px; margin-bottom: 8px; }
+  .qc-tvslot label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink-3); font-weight: 700; }
+  .qc-tvslot select, .qc-tvslot input { font: inherit; font-weight: 700; font-size: 13px; padding: 5px 8px; border: 2px solid #e4e6ea; border-radius: 7px; background: #fff; }
+  .qc-tvslot input { width: 64px; text-align: right; }
+  .qc-export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media print {
+    body * { visibility: hidden; }
+    #quoteCalc, #quoteCalc * { visibility: visible; }
+    #quoteCalc { position: absolute; left: 0; top: 0; width: 100%; }
+    .qc-panel, .qc-export-btns { display: none !important; }
+  }
   @media (max-width: 640px) {
     .qc-panel { padding: 10px 12px; gap: 8px 10px; }
     .qc-panel .qc-panel-btns { margin-left: 0; width: 100%; }
@@ -140,6 +183,9 @@
     .qc-total { grid-template-columns: 1fr; padding: 20px 20px; }
     .qc-total-main { border-right: 0; border-bottom: 1px solid var(--qc-accent-line, var(--line)); padding-right: 0; padding-bottom: 16px; }
     .qc-total-amount { font-size: 34px; }
+    .qc-calc { grid-template-columns: 1fr; }
+    .qc-calc .sum { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+    .qc-meta { grid-template-columns: 1fr; column-gap: 0; }
   }
   .policy { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px 15px 15px; }
   .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -206,6 +252,7 @@
 
     <nav class="tabs" role="tablist">
       <button type="button" data-view="rates" aria-selected="true">요금표</button>
+      <button type="button" data-view="feecheck">수수료 확인</button>
       <button type="button" data-view="requests">사은품 요청</button>
       <button type="button" data-view="accounts" data-perm="accountManage" hidden>계정 관리</button>
       <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden>변경 이력</button>
@@ -221,6 +268,16 @@
       <div class="global-notice" id="globalNotice" hidden></div>
       <div id="carriers"></div>
       <div id="quoteCalc" hidden></div>
+    </section>
+
+    <!-- 수수료 확인 -->
+    <section class="view" id="view-feecheck" hidden>
+      <div class="seg" id="feeChannelSeg"></div>
+      <div class="ctabs" id="feeDateChips"></div>
+      <div class="card" id="feeSummaryCard" hidden><div id="feeSummaryText"></div></div>
+      <div class="ctabs" id="feeSubSeg"></div>
+      <div class="speed-row" id="feeSpeedsRow"></div>
+      <div id="feeCarriers"></div>
     </section>
 
     <!-- 사은품 요청 -->
@@ -351,6 +408,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (function () {
   var firebaseConfig = {
@@ -484,11 +543,12 @@
     subscribeRequests();
     if (hasPerm("accountManage")) subscribeAccounts();
     if (canSeeHistory) subscribeHistory();
+    subscribeFeeHistory();
     showView("rates");
   }
 
   function showView(name) {
-    ["rates", "requests", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
+    ["rates", "feecheck", "requests", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
     document.querySelectorAll("nav.tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.view === name)); });
   }
   document.querySelectorAll("nav.tabs button").forEach(function (b) { b.addEventListener("click", function () { showView(b.dataset.view); }); });
@@ -536,6 +596,81 @@
     db.collection("rates").doc("oncall_maturity").onSnapshot(function (snap) { state.ratesOncallMaturity = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("multiline").onSnapshot(function (snap) { state.ratesMultiline = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("corp").onSnapshot(function (snap) { state.ratesCorp = snap.exists ? snap.data() : null; renderRatesView(); });
+  }
+
+  /* =============== 수수료 확인 (지난 날짜 요금표 조회) =============== */
+  var FEE_CHANNELS = [["cpa", "CPA"], ["oncall", "원콜"]];
+  var feeState = { topChannel: "cpa", date: null, sub: 0, speed: "all", docs: { cpa: [], oncall: [] } };
+  var feeChannelSeg = el("feeChannelSeg");
+  FEE_CHANNELS.forEach(function (pair) {
+    var b = h("button", { type: "button", "aria-pressed": String(feeState.topChannel === pair[0]), text: pair[1] });
+    b.addEventListener("click", function () {
+      feeState.topChannel = pair[0]; feeState.date = null; feeState.sub = 0; feeState.speed = "all";
+      Array.prototype.forEach.call(feeChannelSeg.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderFeeCheckView();
+    });
+    feeChannelSeg.appendChild(b);
+  });
+
+  function subscribeFeeHistory() {
+    db.collection("rateHistory").orderBy("date", "desc").limit(200).onSnapshot(function (snap) {
+      feeState.docs = { cpa: [], oncall: [] };
+      snap.forEach(function (doc) {
+        var d = doc.data();
+        if (feeState.docs[d.topChannel]) feeState.docs[d.topChannel].push(d);
+      });
+      renderFeeCheckView();
+    });
+  }
+
+  function renderFeeCheckView() {
+    var list = feeState.docs[feeState.topChannel] || [];
+    var chipsBox = el("feeDateChips");
+    chipsBox.innerHTML = "";
+    var subSeg = el("feeSubSeg");
+    var box = el("feeCarriers");
+    if (!list.length) {
+      chipsBox.appendChild(h("div", { class: "empty", text: "저장된 과거 요금표가 없습니다." }));
+      el("feeSummaryCard").hidden = true;
+      subSeg.innerHTML = ""; el("feeSpeedsRow").hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    if (!feeState.date || !list.some(function (d) { return d.date === feeState.date; })) feeState.date = list[0].date;
+    list.forEach(function (d) {
+      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(feeState.date === d.date), text: d.date + (d.date === list[0].date ? " (최신)" : "") });
+      b.addEventListener("click", function () { feeState.date = d.date; feeState.sub = 0; feeState.speed = "all"; renderFeeCheckView(); });
+      chipsBox.appendChild(b);
+    });
+    var cur = list.filter(function (d) { return d.date === feeState.date; })[0];
+    var sumCard = el("feeSummaryCard");
+    var entries = cur.entries || [];
+    if (entries.length) {
+      sumCard.hidden = false;
+      var textBox = el("feeSummaryText");
+      textBox.innerHTML = "";
+      textBox.appendChild(h("div", { style: "font-weight:700;margin-bottom:6px;", text: "지난 자료 조회 — 지금 요금표와 다를 수 있습니다" }));
+      var ul = h("ul");
+      entries.forEach(function (e) { ul.appendChild(h("li", null, [h("b", { text: (e.time || "") + " " }), document.createTextNode(e.summary || "")])); });
+      textBox.appendChild(ul);
+    } else sumCard.hidden = true;
+
+    subSeg.innerHTML = "";
+    var channels = cur.channels || [];
+    if (channels.length > 1) {
+      channels.forEach(function (ch, i) {
+        var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(feeState.sub === i), text: ch.name || ch.key });
+        b.addEventListener("click", function () { feeState.sub = i; feeState.speed = "all"; renderFeeCheckView(); });
+        subSeg.appendChild(b);
+      });
+    }
+    if (feeState.sub >= channels.length) feeState.sub = 0;
+    var chosen = channels[feeState.sub];
+    box.innerHTML = "";
+    if (!chosen) return;
+    var carriers = chosen.carriers || [];
+    renderSpeedChips(el("feeSpeedsRow"), carriers, feeState.speed, function (sp) { feeState.speed = sp; renderFeeCheckView(); });
+    carriers.forEach(function (c, i) { box.appendChild(renderCarrierTable(null, 0, i, c, feeState.speed)); });
   }
 
   function currentChannelsObj() {
@@ -762,7 +897,7 @@
   function defaultQuoteInputs(key) {
     switch (key) {
       case "multiline_kt": return { rooms: 30, date: todayStr(), to: "" };
-      case "multiline_lg": return { rooms: 30, type: "new", term: "3", net: "gwang", tv: "silsok", disc: false, settop: true, adult: false, adultQty: 1, date: todayStr(), to: "" };
+      case "multiline_lg": return { rooms: 30, type: "new", term: "3", net: "gwang", tv: "silsok", disc: false, settop: true, adult: false, adultQty: 1, tvSlots: null, date: todayStr(), to: "" };
       case "multiline_sk": return { rooms: 30, net: "b100", tv: "sel", stb: "smart3", wifi: "giga", adult: "none", pre: 0, date: todayStr(), to: "" };
       case "corp_lg": return { tv: 10, router: 0, uhd: 0, adult: false, adultQty: 1, routerTouched: false, date: todayStr(), to: "" };
     }
@@ -772,6 +907,16 @@
   function getQuoteP(topChannel, carrierKey) {
     var doc = topChannel === "multiline" ? state.ratesMultiline : state.ratesCorp;
     return doc ? doc[carrierKey] : null;
+  }
+  function initTvSlots(P, inp) {
+    var internet = Math.ceil(inp.rooms / P.roomsPerLine);
+    var baseTv = P.types.re.tv.indexOf(inp.tv) !== -1 ? inp.tv : P.types.re.tv[0];
+    inp.tvSlots = [
+      { tvKey: baseTv, mainQty: internet, addQty: inp.rooms - internet },
+      { tvKey: P.types.re.tv[0], mainQty: 0, addQty: 0 },
+      { tvKey: P.types.re.tv[0], mainQty: 0, addQty: 0 }
+    ];
+    return inp.tvSlots;
   }
   function computeKt(P, rooms) {
     var internet = Math.ceil(rooms / P.roomsPerLine);
@@ -795,25 +940,48 @@
       supply: supply, vat: vat, total: supply + vat, inst: inst, installWd: inst.reduce(function (a, i) { return a + i.wdT; }, 0), installWe: inst.reduce(function (a, i) { return a + i.weT; }, 0)
     };
   }
-  function computeLg(P, rooms, term, typeKey, netKey, tvKey, disc, settopOn, adultOn, adultQty) {
+  function computeLg(P, rooms, term, typeKey, netKey, tvKey, disc, settopOn, adultOn, adultQty, tvSlots) {
     var internet = Math.ceil(rooms / P.roomsPerLine);
     var wifi = rooms, tvTotal = rooms;
-    var net = P.net[netKey], tv = P.tv[tvKey], type = P.types[typeKey];
+    var net = P.net[netKey], type = P.types[typeKey];
     var adult = typeKey === "re" && adultOn;
-    var tvBasic = internet, tvAdd = rooms - internet;
-    var settop = settopOn === false ? 0 : ((type.settop && type.settop[tvKey]) || 0);
     var lines = [{ svc: net.name, kind: "기본료", prod: "인터넷", qty: internet, unit: net.price[term] }];
     if (disc) lines.push({ svc: "인터넷 할인", kind: "회선당 할인", prod: "-", qty: internet, unit: -P.netDisc, hl: true });
-    lines.push(
-      { svc: "IPTV 주", kind: "기본료", prod: tv.name, qty: tvBasic, unit: tv.main[term] },
-      { svc: "IPTV 추가", kind: "기본료", prod: tv.name, qty: tvAdd, unit: tv.add[term] },
-      { svc: "셋탑박스", kind: "임대료", prod: "-", qty: tvTotal, unit: settop }
-    );
+    var tvBasic = 0, tvAdd = 0, settop = 0, tvNames = [];
+    if (typeKey === "re" && tvSlots) {
+      tvSlots.forEach(function (slot) {
+        var tv = P.tv[slot.tvKey];
+        if (slot.mainQty > 0) lines.push({ svc: "IPTV 주", kind: "기본료", prod: tv.name, qty: slot.mainQty, unit: tv.main[term] });
+        if (slot.addQty > 0) lines.push({ svc: "IPTV 추가", kind: "기본료", prod: tv.name, qty: slot.addQty, unit: tv.add[term] });
+        var qty = slot.mainQty + slot.addQty;
+        if (qty > 0) {
+          var rate = settopOn === false ? 0 : ((type.settop && type.settop[slot.tvKey]) || 0);
+          lines.push({ svc: "셋탑박스", kind: "임대료", prod: tv.name, qty: qty, unit: rate });
+          settop = rate;
+          tvNames.push(tv.name);
+        }
+        tvBasic += slot.mainQty; tvAdd += slot.addQty;
+      });
+    } else {
+      var tv = P.tv[tvKey];
+      tvBasic = internet; tvAdd = rooms - internet;
+      settop = settopOn === false ? 0 : ((type.settop && type.settop[tvKey]) || 0);
+      lines.push(
+        { svc: "IPTV 주", kind: "기본료", prod: tv.name, qty: tvBasic, unit: tv.main[term] },
+        { svc: "IPTV 추가", kind: "기본료", prod: tv.name, qty: tvAdd, unit: tv.add[term] },
+        { svc: "셋탑박스", kind: "임대료", prod: "-", qty: tvTotal, unit: settop }
+      );
+      tvNames.push(tv.name);
+    }
     if (adult) lines.push({ svc: "성인방송", kind: "추가", prod: "비키", qty: Math.max(1, Math.min(rooms, adultQty)), unit: -1000, hl: true });
     lines.push({ svc: "Wi-Fi", kind: "기기 임대료", prod: "100M/기가", qty: wifi, unit: P.wifi });
     var out = lines.map(function (l) { return Object.assign({}, l, { total: l.qty * l.unit }); });
     var supply = out.reduce(function (a, l) { return a + l.total; }, 0), vat = Math.round(supply * 0.1);
-    return { rooms: rooms, internet: internet, tvBasic: tvBasic, tvAdd: tvAdd, wifi: wifi, lines: out, supply: supply, vat: vat, total: supply + vat };
+    return {
+      rooms: rooms, internet: internet, tvBasic: tvBasic, tvAdd: tvAdd, wifi: wifi, tvTotal: tvTotal, settop: settop,
+      tvName: tvNames.filter(function (v, i) { return tvNames.indexOf(v) === i; }).join(" · "),
+      lines: out, supply: supply, vat: vat, total: supply + vat, discTotal: disc ? internet * P.netDisc : 0
+    };
   }
   function computeSk(P, rooms, netKey, tvKey, stbKey, wifiKey, adultKey, pre) {
     var internet = Math.ceil(rooms / P.roomsPerLine);
@@ -836,35 +1004,194 @@
   function computeCorpLg(P, tv, routerQty, uhdQty, adultOn, adultQty) {
     var internet = Math.ceil(tv / P.roomsPerLine);
     var wifi = tv;
-    var lines = [{ svc: "오피스넷(유동IP)", prod: "500M", qty: internet, unit: P.unit.internet }];
-    if (routerQty > 0) lines.push({ svc: "L2라우터", prod: "-", qty: routerQty, unit: P.unit.router });
+    var lines = [{ grp: "인터넷", svc: "오피스넷(유동IP)", prod: "500M", qty: internet, unit: P.unit.internet, note: "1대8방식" }];
+    if (routerQty > 0) lines.push({ grp: "인터넷", svc: "L2라우터", prod: "-", qty: routerQty, unit: P.unit.router, note: "" });
     lines.push(
-      { svc: "기가WiFi", prod: "-", qty: wifi, unit: P.unit.wifi },
-      { svc: "단체형(219CH)", prod: "실속형(219채널)", qty: tv, unit: P.unit.iptv },
-      { svc: "STB(가온셋탑)", prod: "기본셋탑", qty: tv, unit: P.unit.stbBase }
+      { grp: "인터넷", svc: "기가WiFi", prod: "-", qty: wifi, unit: P.unit.wifi, note: "" },
+      { grp: "TV", svc: "단체형(219CH)", prod: "실속형(219채널)", qty: tv, unit: P.unit.iptv, note: "설치비면제" },
+      { grp: "TV", svc: "STB", prod: "가온셋탑", qty: tv, unit: P.unit.stbBase, note: "기본셋탑" }
     );
-    if (uhdQty > 0) lines.push({ svc: "STB(UHD4)", prod: "넷플릭스/디즈니+", qty: uhdQty, unit: P.unit.uhd4 });
-    if (adultOn && adultQty > 0) lines.push({ svc: "성인방송(비키)", prod: "숙박업소 무상", qty: adultQty, unit: P.unit.adult });
+    if (uhdQty > 0) lines.push({ grp: "TV", svc: "STB", prod: "UHD4", qty: uhdQty, unit: P.unit.uhd4, note: "넷플릭스,디즈니+셋탑" });
+    if (adultOn && adultQty > 0) lines.push({ grp: "부가서비스", svc: "성인방송", prod: "비키", qty: adultQty, unit: P.unit.adult, note: "숙박업소 무상제공" });
     var out = lines.map(function (l) { return Object.assign({}, l, { total: l.qty * l.unit }); });
     var supply = out.reduce(function (a, l) { return a + l.total; }, 0), vat = Math.round(supply * 0.1), total = supply + vat;
     return { tv: tv, internet: internet, wifi: wifi, lines: out, supply: supply, vat: vat, total: total };
   }
-  function qLines(lines) {
-    var tbl = h("table", { class: "rates" }, [
-      h("thead", null, [h("tr", null, [h("th", { class: "l", text: "항목" }), h("th", { text: "구성" }), h("th", { text: "수량" }), h("th", { text: "단가" }), h("th", { text: "금액" })])])
+  function qcCell(text, cls) { return { v: text, cls: cls || "" }; }
+  function qcTable(headers, rows) {
+    var thead = h("tr", null, headers.map(function (t) { return h("th", { text: t }); }));
+    var tbody = h("tbody");
+    rows.forEach(function (cells) {
+      tbody.appendChild(h("tr", null, cells.map(function (c) { return h("td", { class: c.cls, text: c.v }); })));
+    });
+    return h("table", { class: "rates" }, [h("thead", null, [thead]), tbody]);
+  }
+  function qcFmtLine(l) {
+    var zero = l.unit === 0;
+    var vat = zero ? 0 : Math.round(l.total * 0.1);
+    return {
+      unit: zero ? (l.svc === "셋탑박스" ? "없음" : "무료") : won(l.unit),
+      total: zero ? "0" : won(l.total),
+      vat: zero ? (l.svc === "셋탑박스" ? "없음" : "무료") : won(vat),
+      grand: zero ? "0" : won(l.total + vat),
+      hl: !!l.hl
+    };
+  }
+  var QC_HEADERS = {
+    kt: ["서비스", "구분", "속도/채널", "약정", "회선", "공급단가", "공급가액", "부가세", "합계"],
+    lg_multiline: ["서비스", "구분", "상품", "약정", "회선", "공급단가", "공급가액", "부가세", "합계"],
+    sk: ["구분", "공급상품", "단가 기준", "약정", "회선", "공급단가", "공급가액", "부가세", "합계"],
+    lg_corp: ["구분", "서비스명", "상품", "단가", "수량", "예상요금", "비고"]
+  };
+  function qcRowsKt(d) {
+    var spec = [
+      ["인터넷 베이직", "기본료", "500M"],
+      ["지니TV Biz 기본", "기본료", "라이트"],
+      ["", "셋탑박스 임대료", "올인원2"],
+      ["지니TV Biz 추가", "기본료", "라이트"],
+      ["", "셋탑박스 임대료", "올인원2"],
+      ["Wi-Fi 단말기", "기기 임대료", "-"]
+    ];
+    var terms = ["3년", "3년", "-", "3년", "-", "3년"];
+    return d.lines.map(function (l, i) {
+      var f = qcFmtLine(l);
+      var sp = spec[i] || ["", "", ""];
+      return [qcCell(sp[0]), qcCell(sp[1]), qcCell(sp[2]), qcCell(terms[i] || "-"), qcCell(String(l.qty)),
+        qcCell(f.unit, "num"), qcCell(f.total, "num"), qcCell(f.vat, "num vat"), qcCell(f.grand, "num" + (f.hl ? " hl" : ""))];
+    });
+  }
+  function qcRowsLg(d, term) {
+    return d.lines.map(function (l) {
+      var f = qcFmtLine(l);
+      var isTerm = l.kind === "기본료";
+      return [qcCell(l.svc), qcCell(l.kind), qcCell(l.prod || "-"), qcCell(isTerm ? term + "년" : "-"), qcCell(String(l.qty)),
+        qcCell(f.unit, "num" + (f.hl ? " hl" : "")), qcCell(f.total, "num" + (f.hl ? " hl" : "")), qcCell(f.vat, "num vat"), qcCell(f.grand, "num" + (f.hl ? " hl" : ""))];
+    });
+  }
+  function qcRowsSk(d) {
+    return d.lines.map(function (l) {
+      var f = qcFmtLine(l);
+      return [qcCell(l.svc), qcCell(l.prod), qcCell(l.kind), qcCell("3년"), qcCell(String(l.qty)),
+        qcCell(f.unit, "num" + (f.hl ? " hl" : "")), qcCell(f.total, "num" + (f.hl ? " hl" : "")), qcCell(f.vat, "num vat"), qcCell(f.grand, "num" + (f.hl ? " hl" : ""))];
+    });
+  }
+  function qcRowsCorp(d) {
+    return d.lines.map(function (l) {
+      var zero = l.unit === 0;
+      return [qcCell(l.grp || l.svc), qcCell(l.svc), qcCell(l.prod || "-"),
+        qcCell(zero ? "-" : won(l.unit), "num"), qcCell(String(l.qty)), qcCell(zero ? "-" : won(l.total), "num"), qcCell(l.note || "-")];
+    });
+  }
+  function qcMeta(rows) {
+    var dl = h("dl", { class: "qc-meta" });
+    rows.forEach(function (r) { dl.appendChild(h("dt", { text: r[0] })); dl.appendChild(h("dd", { text: r[1] })); });
+    return dl;
+  }
+  function qcSection(title, note, bodyNodes) {
+    var head = h("div", { class: "qc-section-head" }, [h("h3", { text: title })]);
+    if (note) head.appendChild(h("small", { text: note }));
+    var sec = h("div", { class: "qc-section" }, [head]);
+    (bodyNodes || []).forEach(function (n) { sec.appendChild(n); });
+    return sec;
+  }
+  function qcCalcSection(d, opts) {
+    opts = opts || {};
+    var formula = d.lines.map(function (l) { return l.total < 0 ? "(" + won(l.total) + ")" : won(l.total); }).join(" + ");
+    var sum = h("dl", { class: "sum" }, [
+      h("dt", { text: "공급가액" }), h("dd", { text: won(d.supply) + "원" }),
+      h("dt", { text: "부가세 10%" }), h("dd", { text: won(d.vat) + "원" }),
+      h("dt", { class: "grand-dt", text: opts.grandLabel || "월 합계" }), h("dd", { class: "grand-dd", text: won(d.total) + "원" })
     ]);
-    var tb = h("tbody");
-    lines.forEach(function (l) {
-      tb.appendChild(h("tr", null, [
-        h("td", { class: "l", text: l.svc + (l.kind ? " · " + l.kind : "") }),
-        h("td", { text: l.prod || "-" }),
-        h("td", { text: String(l.qty) }),
-        h("td", { text: won(l.unit) }),
-        h("td", { class: l.hl ? "hl" : "", text: won(l.total) })
+    if (opts.perLabel != null) { sum.appendChild(h("dt", { text: opts.perLabel })); sum.appendChild(h("dd", { text: won(opts.perValue) + "원" })); }
+    return h("div", { class: "qc-calc" }, [
+      h("div", null, [
+        h("div", { class: "formula-label", text: "월 공급가액 계산" }),
+        h("div", { class: "formula-expr", text: formula }),
+        h("div", { class: "formula-result", text: "= " + won(d.supply) + "원" })
+      ]),
+      sum
+    ]);
+  }
+  function qcCmpTiles(P, inp, curTerm) {
+    var terms = P.types[inp.type].terms;
+    var wrap = h("div", { class: "qc-cmp" });
+    wrap.style.gridTemplateColumns = "repeat(" + terms.length + ",1fr)";
+    terms.forEach(function (t) {
+      var tvSlots = inp.type === "re" ? inp.tvSlots : null;
+      var c = computeLg(P, inp.rooms, t, inp.type, inp.net, inp.tv, inp.disc, inp.settop, inp.adult, inp.adultQty, tvSlots);
+      wrap.appendChild(h("div", { class: "tile" + (t === curTerm ? " on" : "") }, [
+        h("div", { class: "t", text: t + "년 약정" }),
+        h("div", { class: "v", text: won(c.total) + "원" }),
+        h("div", { class: "s", text: "공급가액 " + won(c.supply) + "원 · 객실당 " + won(Math.round(c.supply / inp.rooms)) + "원" })
       ]));
     });
-    tbl.appendChild(tb);
-    return tbl;
+    return qcSection("약정 기간별 비교", "같은 구성 · VAT 포함 월 납부액", [wrap]);
+  }
+  function qcNoticeList(items) { return h("ul", { class: "qc-notice" }, items.map(function (t) { return h("li", { text: t }); })); }
+  function qcNoticeKt(d) {
+    return qcNoticeList([
+      "3년 약정 및 결합 조건 기준이며, 월요금 단가는 부가세 별도입니다.",
+      "객실 " + d.rooms + "실 기준으로 인터넷 " + d.internet + "회선, 지니TV Biz 기본 " + d.tvBasic + "대 + 추가 " + d.tvAdd + "대, Wi-Fi 단말기 " + d.wifi + "대로 구성되었습니다.",
+      d.discount
+        ? ("공동청약할인(TV " + d.tvTotal + "회선, 30회선 이상)이 적용되어 추가 TV 기본료의 10%인 월 " + won(d.discount) + "원이 할인되었습니다.")
+        : ("공동청약할인은 TV 합계 30회선 이상일 때 적용되며, 본 견적(TV " + d.tvTotal + "회선)은 미적용입니다."),
+      "설치비는 인터넷 첫 1회선과 TV 1대만 기본 단가, 나머지는 다회선·추가 단가가 적용되며 최초 1회 별도 청구됩니다. 주말 설치비는 토·일·공휴일에 적용됩니다."
+    ]);
+  }
+  function qcNoticeLg(d, inp, P) {
+    var typeLabel = inp.type === "re" ? "재약정" : "신규";
+    var items = [
+      typeLabel + " " + inp.term + "년 약정 기준이며, 월요금 단가는 부가세 별도입니다.",
+      "객실 " + d.rooms + "실 기준으로 인터넷 " + d.internet + "회선, IPTV 주 " + d.tvBasic + "대 + 추가 " + d.tvAdd + "대(인터넷 1회선당 최대 8대), Wi-Fi " + d.wifi + "대로 구성되었습니다."
+    ];
+    if (!inp.settop) items.push("셋탑박스 임대료 반영 체크를 해제해 월 0원으로 처리했으며, Wi-Fi(100M/기가)는 무료입니다.");
+    else if (d.settop) items.push("셋탑박스 임대료는 월 " + won(d.settop) + "원이 적용되었으며, Wi-Fi(100M/기가)는 무료입니다.");
+    else items.push((d.tvName || "") + " 상품은 셋탑박스 임대료가 없으며, Wi-Fi(100M/기가)도 무료입니다.");
+    items.push(inp.disc
+      ? ("인터넷 1회선당 " + won(P.netDisc) + "원(VAT 별도) 할인이 적용되어 공급가액에서 월 " + won(d.discTotal) + "원(인터넷 " + d.internet + "회선)이 차감되었습니다.")
+      : "인터넷 회선당 할인은 적용되지 않았습니다.");
+    items.push("설치비는 무료입니다. (최초 설치 시 별도 청구 없음)");
+    return qcNoticeList(items);
+  }
+  function qcNoticeSk(d) {
+    return qcNoticeList([
+      "3년 약정 · 결합할인 기준이며, 월요금 단가는 부가세 별도입니다. 약정 이내 해지 시 사은품 및 할인반환금이 청구됩니다.",
+      "객실 " + d.rooms + "실 기준으로 인터넷 " + d.internet + "회선(8객실당 1회선), IPTV 첫 1회선 + 추가 " + d.tvAdd + "회선(다셋탑 할인), 셋탑박스 " + d.rooms + "대, Wi-Fi " + d.rooms + "대로 구성되었습니다.",
+      "IPTV 설치비는 최초 1회 별도 청구됩니다. 선로공사 및 인터넷 설치비는 3년 약정 시 면제됩니다.",
+      "요금할인은 36개월 이후 자동 소멸(정상요금 부과)되며, 34개월 차 재약정 대상입니다. 세대별 1:1 방식 UP/DOWN 인터넷을 제공합니다.",
+      "신청서 접수일로부터 5~20일 이내 개통 완료됩니다. (광구축 일정에 따라 변동 가능)"
+    ]);
+  }
+  function qcNoticeCorp() {
+    return [
+      qcNoticeList([
+        "3년 약정 기준이며, 매월 납입 예상 기본요금입니다. 통화료·VOD 등은 별도입니다.",
+        "인터넷 1회선당 TV 최대 8대(1대8방식) 기준으로 인터넷 회선수가 자동 산정됩니다.",
+        "가온셋탑은 기본 제공 셋탑이며, UHD4는 넷플릭스·디즈니+ 포함 업그레이드 셋탑입니다.",
+        "성인방송(비키)은 숙박업소에 한해 무상 제공됩니다.",
+        "전화기(정액제·팩스·대표번호)·전화장비(교환기)·단말기 할부는 본 자동견적에 포함되어 있지 않으며, 별도 상담이 필요합니다.",
+        "IPTV는 설치비가 면제됩니다."
+      ]),
+      qcNoticeList([
+        "보증보험증권발행 필수 / 증권발행 후 개통 가능. 설정금액·예상보험료는 가입 상품·신용도에 따라 별도 산정됩니다.",
+        "약정기간 내 명의변경 시 양수자 보증보험증권 발행 후 진행하며, 보증보험료는 전액 대납 처리됩니다.",
+        "약정기간 내 해지 및 미납 3개월 이상 발생 시 고객지원금이 반환됩니다.",
+        "타 통신사와 다르게 해당 상품은 365일 24시간 AS 가능 상품입니다. (기업인터넷 전용상품) · 장애접수센터 1544-8585"
+      ])
+    ];
+  }
+  function qcInstallTableKt(d) {
+    var headers = ["구분", "수량", "평일 단가", "주말 단가", "평일 금액", "주말 금액"];
+    var rows = d.inst.map(function (i) {
+      return [qcCell(i.name), qcCell(String(i.qty)), qcCell(won(i.wd), "num"), qcCell(won(i.we), "num"), qcCell(won(i.wdT), "num"), qcCell(won(i.weT), "num")];
+    });
+    return qcTable(headers, rows);
+  }
+  function qcInstallTableSk(d, P) {
+    var headers = ["구분", "산정 기준", "회선", "금액"];
+    var basis = "객실당 " + won(P.install.perRoom) + " + " + won(P.install.base);
+    var rows = [[qcCell("IPTV 설치비 (1회성)"), qcCell(basis), qcCell(String(d.rooms)), qcCell(won(d.install), "num hl")]];
+    return qcTable(headers, rows);
   }
   var QC_BRANDS = {
     kt: { color: "#e4002b", soft: "#fff2f3", line: "#f2a7b1", word: "KT", sub: "BUSINESS SOLUTION" },
@@ -954,21 +1281,36 @@
     if (topChannel === "multiline" && carrierKey === "kt") {
       host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
     } else if (topChannel === "multiline" && carrierKey === "lg") {
-      host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; })));
+      host.appendChild(field("회선수(객실)", numInput(inp.rooms, 1, function (v) { inp.rooms = v; if (inp.type === "re") inp.tvSlots = null; })));
       host.appendChild(field("구분", selInput(["new", "re"], function (k) { return k === "new" ? "신규" : "재약정"; }, inp.type, function (v) {
         inp.type = v; var t = P.types[v];
         if (t.terms.indexOf(Number(inp.term)) === -1) inp.term = String(t.terms[0]);
         if (t.tv.indexOf(inp.tv) === -1) inp.tv = t.tv[0];
+        if (v === "re") inp.tvSlots = null;
         quoteCalcBuilt.key = null; renderQuoteCalcView();
       })));
       var curType = P.types[inp.type];
       host.appendChild(field("약정", selInput(curType.terms.map(String), function (k) { return k + "년"; }, String(inp.term), function (v) { inp.term = v; renderQuoteResult(topChannel, carrierKey, P); })));
       host.appendChild(field("인터넷", selInput(Object.keys(P.net), function (k) { return P.net[k].name; }, inp.net, function (v) { inp.net = v; renderQuoteResult(topChannel, carrierKey, P); })));
-      host.appendChild(field("IPTV", selInput(curType.tv, function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      if (inp.type === "re") {
+        if (!inp.tvSlots) initTvSlots(P, inp);
+        host.appendChild(h("div", { class: "qc-fld-label", text: "TV 상품 구성 (최대 3종 혼합)" }));
+        var slotsWrap = h("div", { class: "qc-tvslots-wrap" });
+        inp.tvSlots.forEach(function (slot) {
+          var row = h("div", { class: "qc-tvslot" });
+          row.appendChild(field("TV 상품", selInput(curType.tv, function (k) { return P.tv[k].name; }, slot.tvKey, function (v) { slot.tvKey = v; renderQuoteResult(topChannel, carrierKey, P); })));
+          row.appendChild(field("주 회선수", numInput(slot.mainQty, 0, function (v) { slot.mainQty = v; renderQuoteResult(topChannel, carrierKey, P); })));
+          row.appendChild(field("추가 회선수", numInput(slot.addQty, 0, function (v) { slot.addQty = v; renderQuoteResult(topChannel, carrierKey, P); })));
+          slotsWrap.appendChild(row);
+        });
+        host.appendChild(slotsWrap);
+      } else {
+        host.appendChild(field("IPTV", selInput(curType.tv, function (k) { return P.tv[k].name; }, inp.tv, function (v) { inp.tv = v; renderQuoteResult(topChannel, carrierKey, P); })));
+      }
       host.appendChild(field("", chkInput(inp.disc, "인터넷 회선당 할인", function (v) { inp.disc = v; renderQuoteResult(topChannel, carrierKey, P); })));
       host.appendChild(field("", chkInput(inp.settop, "셋탑임대료 반영", function (v) { inp.settop = v; renderQuoteResult(topChannel, carrierKey, P); })));
       if (inp.type === "re") {
-        host.appendChild(field("", chkInput(inp.adult, "성인방송 추가", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
+        host.appendChild(field("", chkInput(inp.adult, "성인방송 추가 (비키, 재약정)", function (v) { inp.adult = v; quoteCalcBuilt.key = null; renderQuoteCalcView(); })));
         if (inp.adult) host.appendChild(field("성인방송 회선수", numInput(inp.adultQty, 1, function (v) { inp.adultQty = v; })));
       }
     } else if (topChannel === "multiline" && carrierKey === "sk") {
@@ -1013,105 +1355,160 @@
     var inp = qInputs(fullKey);
     var out = el("qcOutHost"); if (!out) return;
     out.innerHTML = "";
-    var d = null;
-    if (topChannel === "multiline" && carrierKey === "kt") d = computeKt(P, inp.rooms);
-    else if (topChannel === "multiline" && carrierKey === "lg") d = computeLg(P, inp.rooms, Number(inp.term), inp.type, inp.net, inp.tv, inp.disc, inp.settop, inp.adult, inp.adultQty);
-    else if (topChannel === "multiline" && carrierKey === "sk") d = computeSk(P, inp.rooms, inp.net, inp.tv, inp.stb, inp.wifi, inp.adult, inp.pre);
-    else if (topChannel === "corp" && carrierKey === "lg") d = computeCorpLg(P, inp.tv, inp.router, inp.uhd, inp.adult, inp.adultQty);
+    var d = null, headers = null, rows = null, term = null;
+    if (topChannel === "multiline" && carrierKey === "kt") {
+      d = computeKt(P, inp.rooms);
+      headers = QC_HEADERS.kt; rows = qcRowsKt(d);
+    } else if (topChannel === "multiline" && carrierKey === "lg") {
+      term = String(inp.term);
+      if (inp.type === "re" && !inp.tvSlots) initTvSlots(P, inp);
+      var tvSlots = inp.type === "re" ? inp.tvSlots : null;
+      d = computeLg(P, inp.rooms, Number(inp.term), inp.type, inp.net, inp.tv, inp.disc, inp.settop, inp.adult, inp.adultQty, tvSlots);
+      headers = QC_HEADERS.lg_multiline; rows = qcRowsLg(d, term);
+    } else if (topChannel === "multiline" && carrierKey === "sk") {
+      d = computeSk(P, inp.rooms, inp.net, inp.tv, inp.stb, inp.wifi, inp.adult, inp.pre);
+      headers = QC_HEADERS.sk; rows = qcRowsSk(d);
+    } else if (topChannel === "corp" && carrierKey === "lg") {
+      d = computeCorpLg(P, inp.tv, inp.router, inp.uhd, inp.adult, inp.adultQty);
+      headers = QC_HEADERS.lg_corp; rows = qcRowsCorp(d);
+    }
     if (!d) return;
+
+    var metaRows = [["견적일자", inp.date || todayStr()], ["수신", (inp.to || "고객사") + " 귀중"]];
+    if (topChannel === "multiline" && carrierKey === "kt") metaRows.push(["견적기준", "3년 약정 · 결합"]);
+    else if (topChannel === "multiline" && carrierKey === "lg") metaRows.push(["견적기준", P.types[inp.type].name + " · " + term + "년 약정 · " + P.net[inp.net].name + " · " + d.tvName]);
+    else if (topChannel === "multiline" && carrierKey === "sk") metaRows.push(["견적기준", "3년 약정 · 결합할인 · " + P.net[inp.net].name]);
+    else if (topChannel === "corp" && carrierKey === "lg") metaRows.push(["견적기준", "3년 약정 · 오피스넷(유동IP) 500M"]);
+    out.appendChild(qcMeta(metaRows));
+
+    var sideItems;
+    if (topChannel === "corp") {
+      var byGrp = function (g) { return d.lines.filter(function (l) { return l.grp === g; }).reduce(function (a, l) { return a + l.total; }, 0); };
+      sideItems = [["인터넷", won(byGrp("인터넷")) + "원"], ["TV", won(byGrp("TV")) + "원"], ["성인방송", (inp.adult && inp.adultQty > 0) ? won(byGrp("부가서비스")) + "원" : "-"], ["전화", "-"]];
+    } else {
+      sideItems = [["공급가액", won(d.supply) + "원"], ["부가세 10%", won(d.vat) + "원"]];
+      if (topChannel === "multiline" && carrierKey === "lg") sideItems.push(["설치비", "무료"]);
+      if (topChannel === "multiline" && carrierKey === "sk") sideItems.push(["객실당(VAT포함)", won(Math.round(d.total / d.rooms)) + "원"]);
+    }
     out.appendChild(h("div", { class: "qc-total" }, [
       h("div", { class: "qc-total-main" }, [
-        h("div", { class: "qc-total-label", text: "월 납부 예상금액 (VAT 포함)" }),
+        h("div", { class: "qc-total-label", text: (topChannel === "corp" ? "총 월요금" : "월 납부 예상금액") + " (VAT 포함)" }),
         h("div", { class: "qc-total-amount", text: won(d.total) + "원" })
       ]),
-      h("div", { class: "qc-total-side" }, [
-        h("div", null, [h("span", { text: "공급가액" }), h("b", { text: won(d.supply) + "원" })]),
-        h("div", null, [h("span", { text: "부가세 10%" }), h("b", { text: won(d.vat) + "원" })])
-      ])
+      h("div", { class: "qc-total-side" }, sideItems.map(function (r) { return h("div", null, [h("span", { text: r[0] }), h("b", { text: r[1] })]); }))
     ]));
-    out.appendChild(h("div", { class: "table-wrap" }, [qLines(d.lines)]));
-    if (d.inst) {
-      out.appendChild(h("h3", { text: "설치비 (최초 1회)" }));
-      var instTbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, [h("th", { class: "l", text: "구분" }), h("th", { text: "수량" }), h("th", { text: "평일" }), h("th", { text: "주말" }), h("th", { text: "평일 금액" }), h("th", { text: "주말 금액" })])])]);
-      var itb = h("tbody");
-      d.inst.forEach(function (i) { itb.appendChild(h("tr", null, [h("td", { class: "l", text: i.name }), h("td", { text: String(i.qty) }), h("td", { text: won(i.wd) }), h("td", { text: won(i.we) }), h("td", { text: won(i.wdT) }), h("td", { text: won(i.weT) })])); });
-      instTbl.appendChild(itb);
-      out.appendChild(h("div", { class: "table-wrap" }, [instTbl]));
+
+    var calcOpts = topChannel === "corp"
+      ? { grandLabel: "총 월요금", perLabel: "회선당 요금", perValue: Math.round(d.total / d.tv) }
+      : { perLabel: (topChannel === "corp" ? "회선당" : "객실당") + " 단가", perValue: Math.round(d.total / d.rooms) };
+    out.appendChild(qcSection("상품 구성", "단위: 원 / 월 · VAT 포함가", [
+      h("div", { class: "table-wrap" }, [qcTable(headers, rows)]),
+      qcCalcSection(d, calcOpts)
+    ]));
+
+    if (d.inst) out.appendChild(qcSection("설치비 (최초 1회)", "단위: 원 · 동일 장소 · 동일 설치 · 동일 명의 기준", [h("div", { class: "table-wrap" }, [qcInstallTableKt(d)])]));
+    if (d.install != null) out.appendChild(qcSection("설치비 (최초 1회)", "단위: 원 · VAT 포함", [h("div", { class: "table-wrap" }, [qcInstallTableSk(d, P)])]));
+
+    if (topChannel === "multiline" && carrierKey === "lg") out.appendChild(qcCmpTiles(P, inp, Number(inp.term)));
+
+    if (topChannel === "multiline" && carrierKey === "kt") out.appendChild(qcSection("계약 및 설치 안내", null, [qcNoticeKt(d)]));
+    else if (topChannel === "multiline" && carrierKey === "lg") out.appendChild(qcSection("계약 및 설치 안내", null, [qcNoticeLg(d, inp, P)]));
+    else if (topChannel === "multiline" && carrierKey === "sk") out.appendChild(qcSection("계약 및 설치 안내", null, [qcNoticeSk(d)]));
+    else if (topChannel === "corp" && carrierKey === "lg") {
+      var nn = qcNoticeCorp();
+      out.appendChild(qcSection("계약 및 설치 안내", null, [nn[0]]));
+      out.appendChild(qcSection("기타 참고 사항", null, [nn[1]]));
     }
-    if (d.install != null) out.appendChild(h("div", { class: "qc-total-sub", text: "설치비(최초 1회): " + won(d.install) + "원" }));
-    var saveBtn = h("button", { type: "button", class: "btn primary", text: "견적서 저장 (JPG)" });
-    saveBtn.addEventListener("click", function () { saveQuoteCalcJpg(topChannel, carrierKey, d, inp); });
-    out.appendChild(saveBtn);
-  }
-  function renderCalcQuoteCanvas(title, meta, lines, totals, brand) {
-    var S = 2;
-    var ACC = (brand && brand.color) || "#0d6b66", SOFT = (brand && brand.soft) || "#e1f0ee";
-    var W = 520 * S, PAD = 26 * S, contentW = W - PAD * 2;
-    var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
-    var rowH = 34 * S, boxH = 76 * S;
-    var topH = 24 * S + 16 * S + (meta.to ? 24 * S : 0);
-    var H = PAD * 2 + topH + rowH * lines.length + 16 * S + boxH;
-    var canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = Math.ceil(H);
-    var ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-    var cy = PAD;
-    ctx.textAlign = "left"; ctx.fillStyle = ACC; ctx.font = "900 " + (19 * S) + "px " + FONT;
-    ctx.fillText(title, PAD, cy + 19 * S);
-    ctx.textAlign = "right"; ctx.fillStyle = "#8b96a3"; ctx.font = (11.5 * S) + "px " + FONT;
-    ctx.fillText(meta.date || "", W - PAD, cy + 17 * S);
-    cy += 24 * S;
-    ctx.strokeStyle = ACC; ctx.lineWidth = 3 * S;
-    ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke();
-    cy += 16 * S;
-    if (meta.to) {
-      ctx.textAlign = "left"; ctx.fillStyle = "#16202a"; ctx.font = "700 " + (13.5 * S) + "px " + FONT;
-      ctx.fillText(meta.to, PAD, cy + 13 * S);
-      cy += 24 * S;
+
+    if (topChannel === "multiline" && carrierKey === "lg") {
+      out.appendChild(qcSection("신청서 다운로드 (직원용)", "LG U+ 멀티라인서비스 · PDF", [
+        h("div", { class: "qc-forms" }, [
+          h("a", { href: "https://aryme76-bot.github.io/quote/forms/LG_신규신청서.pdf", target: "_blank", rel: "noopener", text: "신규 신청서 다운로드" }),
+          h("a", { href: "https://aryme76-bot.github.io/quote/forms/LG_변경신청서.pdf", target: "_blank", rel: "noopener", text: "변경 신청서 다운로드" })
+        ])
+      ]));
     }
-    var tableTop = cy;
-    lines.forEach(function (l, i) {
-      var ry = tableTop + i * rowH;
-      if (i % 2 === 1) { ctx.fillStyle = "#f8fafb"; ctx.fillRect(PAD, ry, contentW, rowH); }
-      if (i > 0) { ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S; ctx.beginPath(); ctx.moveTo(PAD, ry); ctx.lineTo(PAD + contentW, ry); ctx.stroke(); }
-      ctx.textAlign = "left"; ctx.fillStyle = "#5b6876"; ctx.font = (12.5 * S) + "px " + FONT;
-      var label = (l.svc || "") + (l.kind ? " · " + l.kind : "") + (l.prod && l.prod !== "-" ? " (" + l.prod + ")" : "") + " × " + l.qty;
-      ctx.fillText(label, PAD + 12 * S, ry + rowH / 2 + 4 * S);
-      ctx.textAlign = "right"; ctx.fillStyle = l.hl ? ACC : "#16202a"; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
-      ctx.fillText(won(l.total) + "원", PAD + contentW - 12 * S, ry + rowH / 2 + 4 * S);
+
+    var printBtn = h("button", { type: "button", class: "btn", text: "인쇄" });
+    printBtn.addEventListener("click", function () { printQuoteDoc(); });
+    var pdfBtn = h("button", { type: "button", class: "btn", text: "PDF 저장" });
+    pdfBtn.addEventListener("click", function () {
+      pdfBtn.disabled = true; var t = pdfBtn.textContent; pdfBtn.textContent = "PDF 만드는 중…";
+      saveQuotePdf(topChannel, carrierKey, inp).catch(function (e) { alert("PDF를 만들지 못했습니다. (" + (e && e.message || e) + ")"); }).then(function () { pdfBtn.disabled = false; pdfBtn.textContent = t; });
     });
-    ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S;
-    roundRectPath(ctx, PAD, tableTop, contentW, rowH * lines.length, 10 * S); ctx.stroke();
-    cy = tableTop + rowH * lines.length + 16 * S;
-    ctx.fillStyle = SOFT; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.fill();
-    ctx.strokeStyle = ACC; ctx.lineWidth = 1.5 * S; roundRectPath(ctx, PAD, cy, contentW, boxH, 10 * S); ctx.stroke();
-    ctx.textAlign = "left"; ctx.fillStyle = ACC; ctx.font = "700 " + (12.5 * S) + "px " + FONT;
-    ctx.fillText("월 합계 (VAT 포함)", PAD + 16 * S, cy + 24 * S);
-    ctx.font = "900 " + (24 * S) + "px " + FONT;
-    ctx.fillText(won(totals.total) + "원", PAD + 16 * S, cy + 56 * S);
-    ctx.textAlign = "right"; ctx.font = (11.5 * S) + "px " + FONT; ctx.fillStyle = "#5b6876";
-    ctx.fillText("공급가액 " + won(totals.supply) + "원", PAD + contentW - 16 * S, cy + 28 * S);
-    ctx.fillText("부가세 " + won(totals.vat) + "원", PAD + contentW - 16 * S, cy + 48 * S);
+    var jpgBtn = h("button", { type: "button", class: "btn primary", text: "JPG 저장" });
+    jpgBtn.addEventListener("click", function () {
+      jpgBtn.disabled = true; var t = jpgBtn.textContent; jpgBtn.textContent = "JPG 만드는 중…";
+      saveQuoteJpg(topChannel, carrierKey, inp).catch(function (e) { alert("JPG를 만들지 못했습니다. (" + (e && e.message || e) + ")"); }).then(function () { jpgBtn.disabled = false; jpgBtn.textContent = t; });
+    });
+    out.appendChild(h("div", { class: "qc-export-btns" }, [printBtn, pdfBtn, jpgBtn]));
+  }
+  function loadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script"); s.src = src;
+      s.onload = function () { resolve(); }; s.onerror = function () { reject(new Error("load fail: " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  var _qcLibsReady = null;
+  function ensureExportLibs() {
+    if (!_qcLibsReady) {
+      _qcLibsReady = Promise.all([
+        window.html2canvas ? Promise.resolve() : loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+        (window.jspdf && window.jspdf.jsPDF) ? Promise.resolve() : loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+      ]);
+    }
+    return _qcLibsReady;
+  }
+  function printQuoteDoc() { window.print(); }
+  async function captureQuoteCanvas() {
+    var pageEl = document.querySelector("#quoteCalc .qc-page");
+    if (!pageEl) throw new Error("견적서 화면을 찾을 수 없습니다.");
+    await ensureExportLibs();
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    return await window.html2canvas(pageEl, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+  }
+  async function captureQuoteA4() {
+    var src = await captureQuoteCanvas();
+    var DPI = 150, MM = DPI / 25.4;
+    var mL = 20 * MM, mT = 20 * MM, mB = 15 * MM;
+    var pageW = 210 * MM, pageH = 297 * MM;
+    var W = pageW - 2 * mL, H = pageH - mT - mB;
+    var w = W, hh = (W * src.height) / src.width;
+    if (hh > H) { hh = H; w = (H * src.width) / src.height; }
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.round(pageW); canvas.height = Math.round(pageH);
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(src, mL + (W - w) / 2, mT, w, hh);
     return canvas;
   }
-  function saveQuoteCalcJpg(topChannel, carrierKey, d, inp) {
-    var titleMap = {
-      kt: "KT 멀티룸 자동 견적서",
-      lg: topChannel === "corp" ? "LG 기업 회선 견적서" : "LG U+ 멀티라인 견적서",
-      sk: "SK 브로드밴드 자동 견적서"
-    };
-    var title = titleMap[carrierKey] || "자동 견적서";
-    var meta = { date: inp.date, to: (inp.to || "고객사") + " 귀중" };
-    var canvas = renderCalcQuoteCanvas(title, meta, d.lines, d, QC_BRANDS[carrierKey]);
-    canvas.toBlob(function (blob) {
-      if (!blob) { alert("이미지 생성 실패"); return; }
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = title.replace(/\s+/g, "") + "_" + new Date().toISOString().slice(0, 10) + ".jpg";
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-    }, "image/jpeg", 0.92);
+  function quoteFileBase(topChannel, carrierKey, inp) {
+    var titleMap = { kt: "KT_견적서", lg: topChannel === "corp" ? "LG_기업회선_견적서" : "LG_견적서", sk: "SK_견적서" };
+    var r = topChannel === "corp" ? inp.tv : inp.rooms;
+    var unit = topChannel === "corp" ? "회선" : "객실";
+    var d = String(inp.date || "").replace(/\D/g, "");
+    return (titleMap[carrierKey] || "견적서") + "_" + r + unit + "_" + d;
+  }
+  async function saveQuoteJpg(topChannel, carrierKey, inp) {
+    var canvas = await captureQuoteA4();
+    var blob = await new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.92); });
+    if (!blob) throw new Error("이미지 생성 실패");
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = quoteFileBase(topChannel, carrierKey, inp) + ".jpg";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  async function saveQuotePdf(topChannel, carrierKey, inp) {
+    var canvas = await captureQuoteCanvas();
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    var mL = 20, mT = 20, mB = 15, W = 210 - 2 * mL, H = 297 - mT - mB;
+    var w = W, hh = (W * canvas.height) / canvas.width;
+    if (hh > H) { hh = H; w = (H * canvas.width) / canvas.height; }
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", mL + (W - w) / 2, mT, w, hh);
+    pdf.save(quoteFileBase(topChannel, carrierKey, inp) + ".pdf");
   }
   function flattenNumericPaths(obj, prefix, out) {
     out = out || []; prefix = prefix || "";
