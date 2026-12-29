@@ -29,12 +29,22 @@
   h1, h2, h3 { margin: 0; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
 
-  .login-wrap { max-width: 380px; margin: 0; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+  .login-wrap { max-width: 680px; margin: 0; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+  .brand-mark { align-self: center; font-weight: 900; font-size: 20px; letter-spacing: -.01em; color: #fff; background: linear-gradient(135deg, #0d6b66, #16a39a); padding: 6px 18px; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   .login-wrap h1 { font-weight: 900; font-size: 26px; text-align: center; letter-spacing: -.02em; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,.18); }
-  .login-card { background: var(--surface); border: 0; border-radius: var(--radius-lg); padding: 28px 26px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-md); }
+  .login-panels { display: flex; gap: 18px; align-items: stretch; }
+  .role-grid { flex: 1 1 320px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: center; }
+  .role-box { background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.28); color: #fff; border-radius: 14px; padding: 18px 12px; font-size: 14.5px; font-weight: 700; text-align: center; transition: background .15s, border-color .15s, transform .1s; }
+  .role-box:hover { background: rgba(255,255,255,.16); }
+  .role-box.on { background: var(--accent); border-color: var(--accent); }
+  .role-box.wide { grid-column: 1 / -1; }
+  .login-card { flex: 1 1 260px; background: var(--surface); border: 0; border-radius: var(--radius-lg); padding: 28px 26px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-md); }
   .login-card input { padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); width: 100%; font-size: 14.5px; transition: border-color .15s; }
   .login-card input:focus { outline: none; border-color: var(--accent); }
   .login-err { color: var(--warn); font-size: 13px; min-height: 1em; }
+  @media (max-width: 640px) {
+    .login-panels { flex-direction: column; }
+  }
   body:has(#loginWrap:not([hidden])) {
     min-height: 100vh; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(1100px 600px at 15% -10%, #124f4b 0%, #0a2f2d 42%, #0c1a1f 100%);
@@ -300,12 +310,22 @@
 <body>
 <div class="wrap">
   <div class="login-wrap" id="loginWrap">
+    <div class="brand-mark">기가팡</div>
     <h1>통신 운영 포털</h1>
-    <div class="login-card">
-      <input type="text" id="loginUser" placeholder="아이디" autocomplete="username">
-      <input type="password" id="loginPass" placeholder="비밀번호" autocomplete="current-password">
-      <button type="button" class="btn primary" id="loginBtn" style="padding:12px;font-size:14.5px;border-radius:10px;margin-top:4px">로그인</button>
-      <div class="login-err" id="loginErr"></div>
+    <div class="login-panels">
+      <div class="role-grid" id="roleGrid">
+        <button type="button" class="role-box" data-role="상담사">상담사</button>
+        <button type="button" class="role-box" data-role="전산팀">전산팀</button>
+        <button type="button" class="role-box" data-role="영업(외부)">영업(외부)</button>
+        <button type="button" class="role-box" data-role="온라인">온라인</button>
+        <button type="button" class="role-box wide" data-role="관리자">관리자</button>
+      </div>
+      <div class="login-card">
+        <input type="text" id="loginUser" placeholder="아이디" autocomplete="username">
+        <input type="password" id="loginPass" placeholder="비밀번호" autocomplete="current-password">
+        <button type="button" class="btn primary" id="loginBtn" style="padding:12px;font-size:14.5px;border-radius:10px;margin-top:4px">로그인</button>
+        <div class="login-err" id="loginErr"></div>
+      </div>
     </div>
   </div>
 
@@ -577,6 +597,13 @@
     el("loginErr").textContent = msg || "";
   }
   function showApp() { el("loginWrap").hidden = true; el("app").hidden = false; }
+
+  document.querySelectorAll("#roleGrid .role-box").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#roleGrid .role-box").forEach(function (x) { x.classList.toggle("on", x === b); });
+      el("loginUser").focus();
+    });
+  });
 
   el("loginBtn").addEventListener("click", function () {
     var u = el("loginUser").value.trim(), p = el("loginPass").value;
