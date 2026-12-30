@@ -1136,19 +1136,60 @@
       .filter(function (e) { return e.chIdx === mainChIdx; })
       .map(function (e) { return Object.assign({ channelKey: "cpa" }, e, { label: "원콜 · " + e.carrier.name }); });
   }
+  var GIFT_KEYS = ["현금", "이모", "페이백"]; // 상품관리에서 직접 고치는 항목
   function parseGiftRawParts(raw) {
-    var out = [];
-    if (!raw) return out;
-    var re = /(현금|이모|페이백)\s*(\d+)/g, m;
-    while ((m = re.exec(String(raw)))) out.push([m[1], Number(m[2])]);
-    return out;
+    return String(raw || "").split("+").map(function (seg) {
+      var m = /^\s*(.*?)\s*(-?\d+(?:\.\d+)?)\s*(?:만\s*원?)?\s*$/.exec(seg);
+      return m && m[1] ? [m[1], Number(m[2])] : null;
+    }).filter(Boolean);
   }
   function existingGiftParts(p) {
     return (p.gift && p.gift.parts && p.gift.parts.length) ? p.gift.parts : parseGiftRawParts(p.gift && p.gift.raw);
   }
-  function bulkGiftParts(inp) {
-    return [["현금", numOrNull(inp.giftCash.value)], ["이모", numOrNull(inp.giftEmo.value)], ["페이백", numOrNull(inp.giftPayback.value)]]
-      .filter(function (v) { return v[1] != null && v[1] !== 0; });
+  function giftInputValues(p) {
+    var out = {};
+    existingGiftParts(p).forEach(function (pt) { if (GIFT_KEYS.indexOf(pt[0]) !== -1) out[pt[0]] = (out[pt[0]] || 0) + pt[1]; });
+    return out;
+  }
+  function giftChanged(p, values) {
+    var before = giftInputValues(p);
+    return GIFT_KEYS.some(function (k) { return (values[k] || 0) !== (before[k] || 0); });
+  }
+  // 현금·이모·페이백만 새 값으로 바꾸고, 그 밖의 항목(AI활동비, 쿠폰 등)은 그대로 둔다.
+  function mergeGiftParts(p, values) {
+    var done = {}, out = [];
+    existingGiftParts(p).forEach(function (pt) {
+      if (GIFT_KEYS.indexOf(pt[0]) === -1) { out.push(pt); return; }
+      if (!done[pt[0]] && values[pt[0]]) out.push([pt[0], values[pt[0]]]);
+      done[pt[0]] = true;
+    });
+    GIFT_KEYS.forEach(function (k) { if (!done[k] && values[k]) out.push([k, values[k]]); });
+    return out;
+  }
+  function giftSum(parts) { return parts.length ? parts.reduce(function (a, pt) { return a + pt[1]; }, 0) : null; }
+  function giftText(parts) { return parts.map(function (pt) { return pt[0] + " " + pt[1]; }).join("+"); }
+  // 사은품을 고치지 않았으면 저장돼 있는 값을 그대로 보여주고, 그대로 둔다.
+  function giftPreview(p, values) {
+    if (!giftChanged(p, values)) {
+      var g = p.gift || {};
+      return { total: g.total != null ? g.total : giftSum(existingGiftParts(p)), raw: g.raw || giftText(existingGiftParts(p)) };
+    }
+    var parts = mergeGiftParts(p, values);
+    return { total: giftSum(parts), raw: giftText(parts) };
+  }
+  function applyGift(p, values) {
+    if (!giftChanged(p, values)) return;
+    var parts = mergeGiftParts(p, values);
+    if (!p.gift) p.gift = { parts: [], tags: [] };
+    p.gift.parts = parts;
+    p.gift.total = giftSum(parts);
+    p.gift.raw = giftText(parts);
+  }
+  function sumMonthly(internet, tv, stb) {
+    return (internet == null && tv == null && stb == null) ? null : (internet || 0) + (tv || 0) + (stb || 0);
+  }
+  function bulkGiftValues(inp) {
+    return { "현금": numOrNull(inp.giftCash.value), "이모": numOrNull(inp.giftEmo.value), "페이백": numOrNull(inp.giftPayback.value) };
   }
   function pmBulkSave(channelKey, chIdx, carrierIdx, rows) {
     var data = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
@@ -1161,10 +1202,7 @@
       p.internet = row.internet; p.tv = row.tv; p.stb = row.stb; p.monthly = row.monthly;
       p.bundleDiscount = row.bundleDiscount;
       p.bundle = (row.monthly != null && row.bundleDiscount != null) ? (row.monthly - row.bundleDiscount) : null;
-      if (!p.gift) p.gift = { parts: [], tags: [] };
-      p.gift.parts = row.giftParts;
-      p.gift.total = row.giftParts.length ? row.giftParts.reduce(function (a, pt) { return a + pt[1]; }, 0) : null;
-      p.gift.raw = row.giftParts.map(function (pt) { return pt[0] + " " + pt[1]; }).join("+");
+      applyGift(p, row.giftValues);
       p.hidden = row.hidden;
       diffLeaf(before, p, p.name, diffs);
     });
@@ -1236,7 +1274,7 @@
         var bundleDiscount0 = p.bundleDiscount != null ? p.bundleDiscount : ((p.monthly != null && p.bundle != null) ? (p.monthly - p.bundle) : "");
         var iBundleDiscount = h("input", { type: "number", value: bundleDiscount0 });
         var bundleComputed = h("span", { text: "-" });
-        var partsMap0 = {}; existingGiftParts(p).forEach(function (pt) { partsMap0[pt[0]] = pt[1]; });
+        var partsMap0 = giftInputValues(p);
         var iGiftCash = h("input", { type: "number", value: partsMap0["현금"] != null ? partsMap0["현금"] : "" });
         var iGiftEmo = h("input", { type: "number", value: partsMap0["이모"] != null ? partsMap0["이모"] : "" });
         var iGiftPayback = h("input", { type: "number", value: partsMap0["페이백"] != null ? partsMap0["페이백"] : "" });
@@ -1248,9 +1286,16 @@
           var monthly = numOrNull(iMonthly.value), discount = numOrNull(iBundleDiscount.value);
           var bundle = (monthly != null && discount != null) ? (monthly - discount) : null;
           bundleComputed.textContent = bundle != null ? won0(bundle) : "-";
-          var parts = bulkGiftParts(row);
-          giftComputed.textContent = parts.length ? parts.reduce(function (a, pt) { return a + pt[1]; }, 0) + "만" : "-";
+          var total = giftPreview(p, bulkGiftValues(row)).total;
+          giftComputed.textContent = total != null ? total + "만" : "-";
         }
+        [iInternet, iTv, iStb].forEach(function (inp) {
+          inp.addEventListener("input", function () {
+            var sum = sumMonthly(numOrNull(iInternet.value), numOrNull(iTv.value), numOrNull(iStb.value));
+            iMonthly.value = sum == null ? "" : sum;
+            refreshRow();
+          });
+        });
         [iMonthly, iBundleDiscount, iGiftCash, iGiftEmo, iGiftPayback].forEach(function (inp) { inp.addEventListener("input", refreshRow); });
         refreshRow();
         tb2.appendChild(h("tr", null, [
@@ -1266,10 +1311,9 @@
       var saveBtn = h("button", { type: "button", class: "btn primary", style: "margin-top:10px", text: "전체 저장" });
       saveBtn.addEventListener("click", function () {
         var rows = inputs.map(function (inp) {
-          var parts = bulkGiftParts(inp);
           return {
             pIdx: inp.pIdx, internet: numOrNull(inp.internet.value), tv: numOrNull(inp.tv.value), stb: numOrNull(inp.stb.value), monthly: numOrNull(inp.monthly.value),
-            bundleDiscount: numOrNull(inp.bundleDiscount.value), giftParts: parts, hidden: inp.hidden.checked
+            bundleDiscount: numOrNull(inp.bundleDiscount.value), giftValues: bulkGiftValues(inp), hidden: inp.hidden.checked
           };
         });
         saveBtn.disabled = true;
@@ -2777,8 +2821,7 @@
     el("e-stb").value = p.stb == null ? "" : p.stb;
     el("e-monthly").value = p.monthly == null ? "" : p.monthly;
     el("e-bundle-discount").value = p.bundleDiscount != null ? p.bundleDiscount : ((p.monthly != null && p.bundle != null) ? (p.monthly - p.bundle) : "");
-    var editPartsMap = {};
-    existingGiftParts(p).forEach(function (pt) { editPartsMap[pt[0]] = pt[1]; });
+    var editPartsMap = giftInputValues(p);
     el("e-gift-cash").value = editPartsMap["현금"] != null ? editPartsMap["현금"] : "";
     el("e-gift-emo").value = editPartsMap["이모"] != null ? editPartsMap["이모"] : "";
     el("e-gift-payback").value = editPartsMap["페이백"] != null ? editPartsMap["페이백"] : "";
@@ -2787,20 +2830,25 @@
   }
   el("editCancel").addEventListener("click", function () { el("editDialog").close(); });
   function numOrNull(v) { return v === "" ? null : Number(v); }
-  function editGiftParts() {
-    return [["현금", numOrNull(el("e-gift-cash").value)], ["이모", numOrNull(el("e-gift-emo").value)], ["페이백", numOrNull(el("e-gift-payback").value)]]
-      .filter(function (v) { return v[1] != null && v[1] !== 0; });
+  function editGiftValues() {
+    return { "현금": numOrNull(el("e-gift-cash").value), "이모": numOrNull(el("e-gift-emo").value), "페이백": numOrNull(el("e-gift-payback").value) };
   }
   function updateEditComputed() {
     var monthly = numOrNull(el("e-monthly").value);
     var discount = numOrNull(el("e-bundle-discount").value);
     var bundle = (monthly != null && discount != null) ? (monthly - discount) : null;
     el("e-bundle-computed").value = bundle != null ? won0(bundle) : "";
-    var parts = editGiftParts();
-    var total = parts.reduce(function (a, p) { return a + p[1]; }, 0);
-    el("e-gifttotal-computed").value = parts.length ? total + "만" : "";
-    el("e-giftraw").value = parts.map(function (p) { return p[0] + " " + p[1]; }).join("+");
+    var gift = giftPreview(editCtx.before, editGiftValues());
+    el("e-gifttotal-computed").value = gift.total != null ? gift.total + "만" : "";
+    el("e-giftraw").value = gift.raw;
   }
+  ["e-internet", "e-tv", "e-stb"].forEach(function (id) {
+    el(id).addEventListener("input", function () {
+      var sum = sumMonthly(numOrNull(el("e-internet").value), numOrNull(el("e-tv").value), numOrNull(el("e-stb").value));
+      el("e-monthly").value = sum == null ? "" : sum;
+      updateEditComputed();
+    });
+  });
   ["e-monthly", "e-bundle-discount", "e-gift-cash", "e-gift-emo", "e-gift-payback"].forEach(function (id) {
     el(id).addEventListener("input", updateEditComputed);
   });
@@ -2827,11 +2875,7 @@
     p.monthly = numOrNull(el("e-monthly").value);
     p.bundleDiscount = numOrNull(el("e-bundle-discount").value);
     p.bundle = (p.monthly != null && p.bundleDiscount != null) ? (p.monthly - p.bundleDiscount) : null;
-    if (!p.gift) p.gift = { parts: [], tags: [] };
-    var editParts = editGiftParts();
-    p.gift.parts = editParts;
-    p.gift.total = editParts.length ? editParts.reduce(function (a, pt) { return a + pt[1]; }, 0) : null;
-    p.gift.raw = editParts.map(function (pt) { return pt[0] + " " + pt[1]; }).join("+");
+    applyGift(p, editGiftValues());
     var diffs = [];
     diffLeaf(editCtx.before, p, p.name, diffs);
     if (!diffs.length) { el("editDialog").close(); return; }
