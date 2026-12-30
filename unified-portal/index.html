@@ -116,6 +116,14 @@
   .chk-inline input { width: 16px; height: 16px; accent-color: var(--accent); }
   .perm-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .perm-grid .chk-inline { white-space: nowrap; }
+  .perm-group { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .perm-group-title { font-size: 12px; font-weight: 800; color: var(--ink-3); }
+  .perm-channel { display: flex; flex-direction: column; gap: 6px; }
+  .perm-exp { align-self: flex-start; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .perm-exp::before { content: "▸"; font-size: 10px; color: var(--ink-3); }
+  .perm-exp.open::before { content: "▾"; }
+  .perm-sub { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 2px 4px 2px 18px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .perm-flat { white-space: nowrap; }
   .qc-panel .chk-inline { font-size: 12.5px; padding-bottom: 7px; }
   .qc-panel .chk-inline input { accent-color: var(--qc-accent, var(--accent)); }
   .qc-panel .qc-panel-btns { margin-left: auto; display: flex; gap: 8px; align-self: center; }
@@ -344,8 +352,8 @@
 
     <nav class="tabs" role="tablist">
       <button type="button" data-view="rates" aria-selected="true">요금표</button>
-      <button type="button" data-view="feecheck">수수료 확인</button>
-      <button type="button" data-view="requests">사은품 요청</button>
+      <button type="button" data-view="feecheck" data-perm="tab_feecheck" hidden>수수료 확인</button>
+      <button type="button" data-view="requests" data-perm="tab_requests" hidden>사은품 요청</button>
       <button type="button" data-view="accounts" data-perm="accountManage" hidden>계정 관리</button>
       <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden>변경 이력</button>
     </nav>
@@ -584,7 +592,9 @@
     var d = {
       priceEdit: role === "admin",
       accountManage: role === "admin",
-      historyView: role === "admin" || role === "teamlead"
+      historyView: role === "admin" || role === "teamlead",
+      tab_feecheck: true,
+      tab_requests: true
     };
     channelPermEntries().forEach(function (e) {
       d[e.key] = (e.topChannel === "multiline" || e.topChannel === "corp")
@@ -1278,24 +1288,41 @@
   }
 
   function feeCalcSummaryText(NET, SIM, C) {
-    function netCh() { return NET[C.ch]; }
-    function carrierObj() { return C.carrier == null ? null : netCh().carriers[C.carrier]; }
+    function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product, r = computeFeeCalc(NET, SIM, C);
     var out = [];
-    if (car && prod) out.push("[" + netCh().name + "] " + shortName(car.name) + " " + C.speed + " · " + prod.name);
+    if (car && prod) { out.push(shortName(car.name) + " " + C.speed); out.push(prod.name); }
+    out.push("[월요금]");
     r.lines.forEach(function (l) { out.push(l[0] + " " + won(l[1]) + "원"); });
     if (r.simLines.length) {
-      if (r.lines.length > 1) out.push("유선 소계 " + won(r.wired) + "원");
-      r.simLines.forEach(function (l) { out.push(l[0] + " 기본 " + won(l[1]) + "원 → 선택약정 " + won(l[2]) + "원"); });
-      out.push("월 합계 기본요금 기준 " + won(r.wired + r.simBase) + "원 / 선택약정 기준 " + won(r.wired + r.simDisc) + "원 (월 " + won(r.simBase - r.simDisc) + "원 절감)");
-    } else if (r.lines.length > 1) out.push("월 합계 " + won(r.monthly) + "원");
-    if (r.install != null) out.push("설치비 " + won(r.install) + "원");
-    if (r.giftNet != null || r.giftSim) {
-      var tot = (r.giftNet || 0) + r.giftSim - r.ded;
-      var s2 = "사은품 총 " + manWon(tot);
-      if (r.giftNetCash != null) s2 += " (현금 기준 " + manWon(r.giftNetCash + r.giftSim - r.ded) + ")";
-      out.push(s2);
+      if (r.lines.length) out.push("유선 소계 " + won(r.wired) + "원");
+      out.push("[유심 · 기본요금 → 선택약정]");
+      r.simLines.forEach(function (l) { out.push(l[0].replace(/^유심 /, "") + " 기본 " + won(l[1]) + "원 → 선택약정 " + won(l[2]) + "원"); });
+      out.push("유심 소계 기본 " + won(r.simBase) + "원 / 선택약정 " + won(r.simDisc) + "원");
+      out.push("선택약정으로 월 절감 -" + won(r.simBase - r.simDisc) + "원");
+      out.push("[총 합계 (유선 + 유심)]");
+      out.push("기본요금 기준 " + won(r.wired + r.simBase) + "원");
+      out.push("선택약정 기준 " + won(r.wired + r.simDisc) + "원");
+    } else if (r.lines.length) {
+      out.push("월 합계 " + won(r.monthly) + "원");
     }
+    if (r.install != null) {
+      out.push("[설치비]");
+      out.push((prod.tv == null ? "인터넷 단독" : (C.extraTv ? "인+티+티" : "인+티")) + " " + won(r.install) + "원");
+    }
+    if (r.giftNet != null || C.sims.length) {
+      out.push("[사은품 (만원)]");
+      if (r.giftNet != null) {
+        out.push("인터넷·TV " + manWon(r.giftNet));
+        if (r.giftParts.length) out.push(r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + "));
+      }
+      if (C.sims.length) out.push("유심 " + C.sims.length + "회선 " + manWon(r.giftSim));
+      if (r.ded) out.push("차감 -" + manWon(r.ded));
+      var tot = (r.giftNet || 0) + r.giftSim - r.ded;
+      out.push("총액 " + manWon(tot));
+      if (r.giftNetCash != null) out.push("현금 기준 " + manWon(r.giftNetCash + r.giftSim - r.ded));
+    }
+    if (r.notes.length) { out.push("[참고]"); r.notes.forEach(function (t) { out.push(t); }); }
     return out.join("\n");
   }
 
@@ -2315,16 +2342,40 @@
   }
   var PERM_KEYS = [];
   function buildPermGrid() {
-    var entries = channelPermEntries().concat([
-      { key: "priceEdit", label: "단가 수정" },
-      { key: "accountManage", label: "계정 관리" },
-      { key: "historyView", label: "변경 이력 열람" }
-    ]);
-    PERM_KEYS = entries.map(function (e) { return e.key; });
     var host = el("n-perms"); host.innerHTML = "";
-    entries.forEach(function (e) {
-      host.appendChild(h("label", { class: "chk-inline" }, [h("input", { type: "checkbox", id: "perm-" + e.key }), document.createTextNode(" " + e.label)]));
+    var keys = [];
+    var rateGroup = h("div", { class: "perm-group" });
+    rateGroup.appendChild(h("div", { class: "perm-group-title", text: "요금표" }));
+    TOP_CHANNELS.forEach(function (c) {
+      var topChannel = c[0], topLabel = c[1];
+      var subs = subChannelsFor(topChannel);
+      if (subs && subs.length) {
+        var wrap = h("div", { class: "perm-channel" });
+        var subBox = h("div", { class: "perm-sub", hidden: true });
+        subs.forEach(function (sc) {
+          var key = "tab_" + topChannel + "_" + sc.key;
+          keys.push(key);
+          subBox.appendChild(h("label", { class: "chk-inline" }, [h("input", { type: "checkbox", id: "perm-" + key }), document.createTextNode(" " + sc.name)]));
+        });
+        var expBtn = h("button", { type: "button", class: "perm-exp", text: topLabel });
+        expBtn.addEventListener("click", function () {
+          subBox.hidden = !subBox.hidden;
+          expBtn.classList.toggle("open", !subBox.hidden);
+        });
+        wrap.appendChild(expBtn); wrap.appendChild(subBox);
+        rateGroup.appendChild(wrap);
+      } else {
+        var key2 = "tab_" + topChannel;
+        keys.push(key2);
+        rateGroup.appendChild(h("label", { class: "chk-inline perm-flat" }, [h("input", { type: "checkbox", id: "perm-" + key2 }), document.createTextNode(" " + topLabel)]));
+      }
     });
+    host.appendChild(rateGroup);
+    [["tab_feecheck", "수수료 확인"], ["tab_requests", "사은품 요청"], ["accountManage", "계정 관리"], ["historyView", "변경 이력"], ["priceEdit", "단가 수정"]].forEach(function (pair) {
+      keys.push(pair[0]);
+      host.appendChild(h("label", { class: "chk-inline perm-flat" }, [h("input", { type: "checkbox", id: "perm-" + pair[0] }), document.createTextNode(" " + pair[1])]));
+    });
+    PERM_KEYS = keys;
   }
   function fillPermChecks(perms) { PERM_KEYS.forEach(function (k) { el("perm-" + k).checked = !!perms[k]; }); }
   function readPermChecks() { var o = {}; PERM_KEYS.forEach(function (k) { o[k] = el("perm-" + k).checked; }); return o; }
