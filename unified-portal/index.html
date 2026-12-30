@@ -1912,6 +1912,14 @@
     return r;
   }
 
+  // 상품명 뒤에 붙는 추가 TV 표기. 예: " + 추가 TV 1대 (IPTV베이직 · 지니A)"
+  function extraTvSuffix(car, C) {
+    if (!(C.extraTv > 0)) return "";
+    var policy = (car && car.policy) || {};
+    var info = [(policy.extraTvLabel || "").replace("추가티비", "").trim().replace(/^\((.*)\)$/, "$1"), policy.extraTv && policy.extraTv.stbLabel].filter(Boolean);
+    return " + 추가 TV " + C.extraTv + "대" + (info.length ? " (" + info.join(" · ") + ")" : "");
+  }
+
   function feeCalcQuoteData(NET, SIM, C) {
     function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product, r = computeFeeCalc(NET, SIM, C);
@@ -1929,7 +1937,7 @@
     return {
       counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
       ssn: "", avail: "", address: "",
-      carrier: car ? car.name : "", product: prod ? prod.name + (C.extraTv > 0 ? " (추가 TV " + C.extraTv + "대)" : "") : "",
+      carrier: car ? car.name : "", product: prod ? prod.name + extraTvSuffix(car, C) : "",
       phonebundle: wiredMonthly != null ? won0(wiredMonthly) + (bundleDiscount != null ? " (휴대폰 결합 할인 " + won0(bundleDiscount) + ")" : "") : "",
       monthly: simMonthly != null ? won0(simMonthly) : "",
       install: r.install != null ? won0(r.install) : "",
@@ -1983,7 +1991,7 @@
     var giftRaw = prod.gift ? prod.gift.raw : "";
     if (r.giftExtraTv) giftRaw = (giftRaw ? giftRaw + " + " : "") + "추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv);
     return {
-      name: prod.name + (C.extraTv > 0 ? " (추가 TV " + C.extraTv + "대)" : ""),
+      name: prod.name + extraTvSuffix(car, C),
       internet: prod.internet,
       tv: prod.tv != null ? prod.tv + extraTvFee : (extraTvFee || null),
       stb: prod.stb,
@@ -2928,13 +2936,16 @@
     var mctx = document.createElement("canvas").getContext("2d");
     mctx.font = (13 * S) + "px " + FONT;
     var giftPartsLines = data.giftParts ? wrapLines(mctx, data.giftParts, contentW) : [];
+    mctx.font = "700 " + (14.5 * S) + "px " + FONT;
+    var titleLines = wrapLines(mctx, data.carrier + " · " + data.product, contentW - 24 * S);
+    var subH = 38 * S + (titleLines.length - 1) * 20 * S;
     mctx.font = (11 * S) + "px " + FONT;
     var footText = "본 자료는 상담 시점 기준 참고용이며, 실제 적용 요금/사은품은 가입 시점 정책 및 심사 결과에 따라 달라질 수 있습니다.";
     var footLines = wrapLines(mctx, footText, contentW);
     var y = PAD;
     y += 24 * S + 18 * S;
     if (data.customer) y += 26 * S;
-    y += 38 * S + 16 * S;
+    y += subH + 16 * S;
     y += 5 * (40 * S) + 16 * S;
     y += 78 * S + 16 * S;
     if (giftPartsLines.length) y += giftPartsLines.length * (20 * S) + 10 * S;
@@ -2965,10 +2976,9 @@
       ctx.fillText(data.customer + " 고객님", PAD, cy + 17 * S);
       cy += 26 * S;
     }
-    var subH = 38 * S;
     ctx.fillStyle = "#eef2f5"; roundRectPath(ctx, PAD, cy, contentW, subH, 8 * S); ctx.fill();
     ctx.fillStyle = "#16202a"; ctx.font = "700 " + (14.5 * S) + "px " + FONT;
-    ctx.fillText(data.carrier + " · " + data.product, PAD + 12 * S, cy + subH / 2 + 5 * S);
+    titleLines.forEach(function (line, i) { ctx.fillText(line, PAD + 12 * S, cy + 24 * S + i * 20 * S); });
     cy += subH + 16 * S;
     var rows = [["인터넷 요금", data.internet], ["TV 요금", data.tv], ["셋탑(임대료)", data.stb], ["월 요금 합계", data.monthly], ["휴대폰결합금액", data.bundle]];
     var rowH = 40 * S, tableTop = cy;
