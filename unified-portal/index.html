@@ -519,9 +519,9 @@
     <div class="form-grid">
       <div class="field"><label>인터넷 요금(원)</label><input id="e-internet" type="number"></div>
       <div class="field"><label>TV 요금(원)</label><input id="e-tv" type="number"></div>
-      <div class="field"><label>셋탑(원)</label><input id="e-stb" type="number"></div>
+      <div class="field"><label>셋탑(임대료)(원)</label><input id="e-stb" type="number"></div>
       <div class="field"><label>월 요금(원)</label><input id="e-monthly" type="number"></div>
-      <div class="field"><label>결합금액(원)</label><input id="e-bundle" type="number"></div>
+      <div class="field"><label>휴대폰결합금액(원)</label><input id="e-bundle" type="number"></div>
       <div class="field"><label>총 사은품(만원)</label><input id="e-gifttotal" type="number"></div>
     </div>
     <div class="field"><label>사은품 구성(표시 텍스트)</label><input id="e-giftraw"></div>
@@ -1193,7 +1193,7 @@
     sec.appendChild(h("div", { class: "carrier-head" }, [headTitle, h("div", { style: "display:flex;align-items:center;gap:10px;" }, [h("span", { text: entry.carrier.products.length + "종" }), carrierToggleBtn])]));
 
     if (pmState.mode === "bulk") {
-      var ths2 = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", { text: "결합금액" }), h("th", { text: "사은품(만원)" }), h("th", { text: "노출" })];
+      var ths2 = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑(임대료)" }), h("th", { text: "월요금" }), h("th", { text: "휴대폰결합금액" }), h("th", { text: "사은품(만원)" }), h("th", { text: "노출" })];
       var tbl2 = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths2)])]);
       var tb2 = h("tbody");
       var inputs = [];
@@ -1264,7 +1264,7 @@
     var orig = products.map(function (p) { return { p: p }; });
     if (groupBySpeed) orig.sort(function (a, b) { return speedOf(a.p.name).mbps - speedOf(b.p.name).mbps; });
     sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: products.length + "종" })]));
-    var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
+    var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑(임대료)" }), h("th", { text: "월요금" }), h("th", { text: "휴대폰결합금액" }), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
     var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
     var tb = h("tbody");
     var lastSpeed = null;
@@ -1734,8 +1734,8 @@
     if (car && C.product) {
       var p = C.product;
       var ptbl = h("table", { class: "rates fc-ptable" }, [h("thead", null, [h("tr", null, [
-        h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }),
-        h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]),
+        h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑(임대료)" }),
+        h("th", { text: "월요금" }), h("th", { text: "휴대폰결합금액" }),
         h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" })
       ])])]);
       var ptb = h("tbody");
@@ -1760,7 +1760,7 @@
         stepsEl.appendChild(fcStepBox(n++, "추가 TV", "대당 월 " + won(et.monthly) + "원" + (car.policy.extraTvLabel ? " · " + car.policy.extraTvLabel.replace("추가티비", "").trim() : ""),
           [h("div", { class: "fc-chips" }, [0, 1, 2].map(function (k) { return fcChip(k === 0 ? "없음" : k + "대", C.extraTv === k, function () { C.extraTv = k; renderFeeCalcView(); }); }))]));
       }
-      stepsEl.appendChild(fcStepBox(n++, "결합", prod.bundle == null ? "이 상품은 결합금액이 없습니다" : "결합 시 월 " + won(prod.bundle) + "원",
+      stepsEl.appendChild(fcStepBox(n++, "결합", prod.bundle == null ? "이 상품은 휴대폰결합금액이 없습니다" : "결합 시 월 " + won(prod.bundle) + "원",
         [h("div", { class: "fc-chips" }, [
           fcChip("결합하지않음(타통신사)", !C.bundle, function () { C.bundle = false; renderFeeCalcView(); }),
           fcChip("결합 안내완료", C.bundle, function () { C.bundle = true; renderFeeCalcView(); }, prod.bundle == null)
