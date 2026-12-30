@@ -55,7 +55,7 @@
 
   header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 14px 0 12px; margin: -14px 0 0; }
   header.top h1 { font-weight: 900; font-size: 21px; letter-spacing: -.02em; }
-  .who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+  .who { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; font-size: 13px; color: var(--ink-2); }
   .btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); font-weight: 600; font-size: 13.5px; transition: background .12s, box-shadow .12s, transform .05s; }
   .btn:hover { background: var(--row-alt); }
   .btn:active { transform: translateY(1px); }
@@ -408,6 +408,7 @@
       <h1>통신 운영 포털</h1>
       <div class="who">
         <span><b id="whoName"></b> <span id="whoTeam"></span> <span class="role-badge" id="whoRole"></span></span>
+        <button type="button" class="btn small" id="pwBtn">비밀번호 변경</button>
         <button type="button" class="btn small" id="logoutBtn">로그아웃</button>
       </div>
     </header>
@@ -517,6 +518,20 @@
     </div>
   </div>
 </div>
+
+<dialog class="sheet" id="pwDialog">
+  <form class="sheet-inner" id="pwForm">
+    <h2>비밀번호 변경</h2>
+    <div class="field"><label>현재 비밀번호</label><input id="pw-current" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label>새 비밀번호 (6자 이상)</label><input id="pw-new" type="password" autocomplete="new-password" required></div>
+    <div class="field"><label>새 비밀번호 확인</label><input id="pw-confirm" type="password" autocomplete="new-password" required></div>
+    <div class="login-err" id="pwErr" role="alert"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="pwCancel">취소</button>
+      <button type="submit" class="btn primary" id="pwSubmit">변경</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog class="sheet" id="noticeDialog">
   <form class="sheet-inner" id="noticeForm">
@@ -840,6 +855,32 @@
   });
   el("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") el("loginBtn").click(); });
   el("logoutBtn").addEventListener("click", function () { auth.signOut(); });
+
+  /* =============== 비밀번호 변경 (본인) =============== */
+  el("pwBtn").addEventListener("click", function () { el("pwForm").reset(); el("pwErr").textContent = ""; el("pwDialog").showModal(); });
+  el("pwCancel").addEventListener("click", function () { el("pwDialog").close(); });
+  el("pwDialog").addEventListener("close", function () { el("pwForm").reset(); });
+  el("pwForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var cur = el("pw-current").value, next = el("pw-new").value, again = el("pw-confirm").value;
+    var err = el("pwErr"), btn = el("pwSubmit"), user = auth.currentUser;
+    if (next.length < 6) { err.textContent = "새 비밀번호는 6자 이상이어야 합니다."; return; }
+    if (next !== again) { err.textContent = "새 비밀번호 확인이 일치하지 않습니다."; return; }
+    if (next === cur) { err.textContent = "현재 비밀번호와 다른 비밀번호를 입력해 주세요."; return; }
+    if (!user) { err.textContent = "다시 로그인한 뒤 시도해 주세요."; return; }
+    err.textContent = ""; btn.disabled = true;
+    user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, cur))
+      .then(function () { return user.updatePassword(next); })
+      .then(function () { btn.disabled = false; el("pwDialog").close(); alert("비밀번호를 변경했습니다."); })
+      .catch(function (e) {
+        btn.disabled = false;
+        var code = (e && e.code) || "";
+        err.textContent = /wrong-password|invalid-credential|invalid-login/.test(code) ? "현재 비밀번호가 올바르지 않습니다."
+          : /too-many-requests/.test(code) ? "시도가 너무 많습니다. 잠시 후 다시 해 주세요."
+          : /weak-password/.test(code) ? "더 복잡한 비밀번호를 입력해 주세요."
+          : "비밀번호를 변경하지 못했습니다. 잠시 후 다시 해 주세요.";
+      });
+  });
 
   auth.onAuthStateChanged(function (user) {
     if (!user) {
