@@ -501,8 +501,10 @@
       <div class="perm-grid">
         <label class="chk-inline"><input type="checkbox" id="ntc-all"> 전체 공지</label>
         <label class="chk-inline"><input type="checkbox" id="ntc-lead"> 팀장 공지</label>
+        <label class="chk-inline"><input type="checkbox" id="ntc-team"> 팀 공지 (우리 팀만 확인)</label>
       </div>
     </div>
+    <div class="field" id="ntc-team-name-field" hidden><label>대상 팀</label><input id="ntc-team-name" placeholder="예: 3팀"></div>
     <div class="sheet-actions">
       <button type="button" class="btn" id="noticeCancel">취소</button>
       <button type="submit" class="btn primary">등록</button>
@@ -3092,12 +3094,18 @@
   function renderNoticeBoard() {
     el("newNoticeBtn").hidden = !isLeadOrAdmin();
     var box = el("noticeBoardList"); box.innerHTML = "";
-    var visible = state.announcements.filter(function (n) { return n.audienceAll || (n.audienceTeamlead && isLeadOrAdmin()); });
+    var visible = state.announcements.filter(function (n) {
+      if (n.audienceAll) return true;
+      if (n.audienceTeamlead && isLeadOrAdmin()) return true;
+      if (n.audienceTeam) return isAdmin() || (!!state.profile.team && n.team === state.profile.team);
+      return false;
+    });
     if (!visible.length) { box.appendChild(h("div", { class: "empty", text: "등록된 공지가 없습니다." })); return; }
     visible.forEach(function (n) {
       var tags = [];
       if (n.audienceAll) tags.push("전체 공지");
       if (n.audienceTeamlead) tags.push("팀장 공지");
+      if (n.audienceTeam) tags.push((n.team ? n.team + " " : "") + "팀 공지");
       var head = h("div", null, [h("b", { text: n.title })]);
       tags.forEach(function (t) { head.appendChild(h("span", { class: "pill", style: "margin-left:6px", text: t })); });
       var card = h("div", { class: "card" }, [
@@ -3113,15 +3121,24 @@
       box.appendChild(card);
     });
   }
-  el("newNoticeBtn").addEventListener("click", function () { el("noticeForm").reset(); el("noticeDialog").showModal(); });
+  el("newNoticeBtn").addEventListener("click", function () {
+    el("noticeForm").reset();
+    el("ntc-team-name-field").hidden = true;
+    el("ntc-team-name").value = state.profile.team || "";
+    el("ntc-team-name").readOnly = !isAdmin();
+    el("noticeDialog").showModal();
+  });
+  el("ntc-team").addEventListener("change", function () { el("ntc-team-name-field").hidden = !el("ntc-team").checked; });
   el("noticeCancel").addEventListener("click", function () { el("noticeDialog").close(); });
   el("noticeForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var all = el("ntc-all").checked, lead = el("ntc-lead").checked;
-    if (!all && !lead) { window.alert("전체 공지 또는 팀장 공지 중 하나 이상 선택해 주세요."); return; }
+    var all = el("ntc-all").checked, lead = el("ntc-lead").checked, team = el("ntc-team").checked;
+    var teamName = el("ntc-team-name").value.trim();
+    if (!all && !lead && !team) { window.alert("전체 공지 · 팀장 공지 · 팀 공지 중 하나 이상 선택해 주세요."); return; }
+    if (team && !teamName) { window.alert("팀 공지의 대상 팀을 입력해 주세요."); return; }
     db.collection("announcements").add({
       title: el("ntc-title").value.trim(), body: el("ntc-body").value.trim(),
-      audienceAll: all, audienceTeamlead: lead,
+      audienceAll: all, audienceTeamlead: lead, audienceTeam: team, team: team ? teamName : null,
       authorName: state.profile.name, authorUid: state.uid,
       ts: firebase.firestore.FieldValue.serverTimestamp()
     }).then(function () { el("noticeDialog").close(); });
