@@ -1807,13 +1807,14 @@
     function netCh() { return NET[C.ch]; }
     function carrierObj() { return C.carrier == null ? null : netCh().carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product;
-    var r = { lines: [], monthly: 0, wired: 0, simLines: [], simBase: 0, simDisc: 0, install: null, giftNet: null, giftNetCash: null, giftParts: [], giftSim: 0, ded: 0, notes: [] };
+    var r = { lines: [], monthly: 0, wired: 0, simLines: [], simBase: 0, simDisc: 0, install: null, giftNet: null, giftNetCash: null, giftParts: [], giftExtraTv: 0, giftSim: 0, ded: 0, notes: [] };
     if (car && prod) {
       var base = C.bundle && prod.bundle != null ? prod.bundle : prod.monthly;
       r.lines.push([C.bundle && prod.bundle != null ? "인터넷+TV (결합)" : "인터넷+TV", base]);
       r.wired += base;
       var et = car.policy && car.policy.extraTv;
       if (C.extraTv > 0 && et && et.monthly != null) { r.lines.push(["추가 TV " + C.extraTv + "대", et.monthly * C.extraTv]); r.wired += et.monthly * C.extraTv; }
+      if (C.extraTv > 0) r.giftExtraTv = C.extraTv * 3;
       r.monthly = r.wired;
       var ins = car.policy && car.policy.install;
       if (ins) {
@@ -1853,10 +1854,11 @@
     else if (r.simLines.length) monthly = r.simDisc;
     else if (r.lines.length) monthly = r.monthly;
     var giftStr = "";
-    if (r.giftNet != null || C.sims.length) {
-      var tot = (r.giftNet || 0) + r.giftSim - r.ded;
-      giftStr = manWon(tot) + (r.giftNetCash != null ? " (현금 " + manWon(r.giftNetCash + r.giftSim - r.ded) + ")" : "");
+    if (r.giftNet != null || r.giftExtraTv || C.sims.length) {
+      var tot = (r.giftNet || 0) + r.giftExtraTv + r.giftSim - r.ded;
+      giftStr = manWon(tot) + (r.giftNetCash != null ? " (현금 " + manWon(r.giftNetCash + r.giftExtraTv + r.giftSim - r.ded) + ")" : "");
       if (r.giftParts && r.giftParts.length) giftStr += " · " + r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + ");
+      if (r.giftExtraTv) giftStr += " (추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv) + " 포함)";
     }
     return {
       counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
@@ -1907,6 +1909,22 @@
     else window.prompt("아래 내용을 복사하세요", t);
   });
 
+  function feeCalcCustomerQuoteProduct(car, prod, C, r) {
+    var et = car.policy && car.policy.extraTv;
+    var extraTvFee = (C.extraTv > 0 && et && et.monthly != null) ? et.monthly * C.extraTv : 0;
+    var giftTotal = (prod.gift ? prod.gift.total : 0) + r.giftExtraTv;
+    var giftRaw = prod.gift ? prod.gift.raw : "";
+    if (r.giftExtraTv) giftRaw = (giftRaw ? giftRaw + " + " : "") + "추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv);
+    return {
+      name: prod.name + (C.extraTv > 0 ? " (추가 TV " + C.extraTv + "대)" : ""),
+      internet: prod.internet,
+      tv: prod.tv != null ? prod.tv + extraTvFee : (extraTvFee || null),
+      monthly: r.monthly,
+      bundle: prod.bundle != null ? prod.bundle + extraTvFee : null,
+      gift: { total: giftTotal || null, raw: giftRaw }
+    };
+  }
+
   function renderFeeCalcResult(resultEl, NET, SIM, C) {
     resultEl.innerHTML = "";
     function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
@@ -1939,17 +1957,18 @@
     if (r.install != null) {
       resultEl.appendChild(h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "설치비" }), h("div", { class: "fc-rrow" }, [h("span", { text: prod.tv == null ? "인터넷 단독" : (C.extraTv ? "인+티+티" : "인+티") }), h("span", { text: won(r.install) + "원" })])]));
     }
-    if (r.giftNet != null || C.sims.length) {
+    if (r.giftNet != null || r.giftExtraTv || C.sims.length) {
       var g = h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "사은품 (만원)" })]);
       if (r.giftNet != null) {
         g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "인터넷·TV" }), h("span", { text: manWon(r.giftNet) })]));
         if (r.giftParts.length) g.appendChild(h("div", { class: "fc-rnote", text: r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + ") }));
       }
+      if (r.giftExtraTv) g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "추가 TV " + C.extraTv + "대" }), h("span", { text: "+" + manWon(r.giftExtraTv) })]));
       if (C.sims.length) g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "유심 " + C.sims.length + "회선" }), h("span", { text: manWon(r.giftSim) })]));
       if (r.ded) g.appendChild(h("div", { class: "fc-rrow minus" }, [h("span", { text: "차감" }), h("span", { text: "-" + manWon(r.ded) })]));
-      var tot = (r.giftNet || 0) + r.giftSim - r.ded;
+      var tot = (r.giftNet || 0) + r.giftExtraTv + r.giftSim - r.ded;
       g.appendChild(h("div", { class: "fc-rrow sum big" }, [h("span", { text: "총액" }), h("span", { text: manWon(tot) })]));
-      if (r.giftNetCash != null) g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "현금 기준" }), h("span", { text: manWon(r.giftNetCash + r.giftSim - r.ded) })]));
+      if (r.giftNetCash != null) g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "현금 기준" }), h("span", { text: manWon(r.giftNetCash + r.giftExtraTv + r.giftSim - r.ded) })]));
       resultEl.appendChild(g);
     }
     if (r.notes.length) resultEl.appendChild(h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "참고" })].concat(r.notes.map(function (t) { return h("div", { class: "fc-rnote", text: t }); }))));
@@ -1958,6 +1977,13 @@
       openCalcQuoteDialog(NET, SIM, C);
     });
     resultEl.appendChild(copy);
+    if (car && prod) {
+      var custQuote = h("button", { type: "button", class: "btn", text: "고객용 견적서" });
+      custQuote.addEventListener("click", function () {
+        openQuoteDialog(car.name, feeCalcCustomerQuoteProduct(car, prod, C, r));
+      });
+      resultEl.appendChild(custQuote);
+    }
     var reset = h("button", { type: "button", class: "btn", text: "처음부터" });
     reset.addEventListener("click", function () {
       var key = state.topChannel;
