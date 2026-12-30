@@ -797,6 +797,7 @@
   });
 
   el("loginBtn").addEventListener("click", function () {
+    if (!selectedLoginRole) { showLogin("먼저 역할을 선택해 주세요."); return; }
     var u = el("loginUser").value.trim(), p = el("loginPass").value;
     if (!u || !p) { showLogin("아이디와 비밀번호를 입력하세요."); return; }
     auth.signInWithEmailAndPassword(synthEmail(u), p).catch(function (e) {
