@@ -1302,7 +1302,7 @@
   }
 
   /* =============== 재약정(LG) =============== */
-  var lgState = { view: "rates", built: false };
+  var lgState = { view: "plan", built: false };
   var lgCalcState = { speed: null, curIdx: null, optIdx: null };
   var LG_TERMS = [["y3", "3년약정"], ["y2", "2년약정"], ["y1", "1년약정"], ["none", "무약정"]];
   function lgWonStr(n) { return n == null ? "-" : won(n) + "원"; }
@@ -1359,7 +1359,7 @@
     if (!row) { box.innerHTML = ""; state.lgCalcMode = false; renderRatesView(); return; }
     if (!box.querySelector("#lgCalcSteps")) {
       box.innerHTML = "";
-      var backBtn = h("button", { type: "button", class: "btn small fc-back", text: "← 요금표로 돌아가기" });
+      var backBtn = h("button", { type: "button", class: "btn small fc-back", text: "← 재약정요금제로 돌아가기" });
       backBtn.addEventListener("click", function () { state.lgCalcMode = false; renderRatesView(); });
       box.appendChild(backBtn);
       var grid = h("div", { class: "fc-grid" });
@@ -1471,6 +1471,9 @@
       h("div", { class: "lg-sheet-head" }, [h("h2", { text: "LG 인터넷 요금표" }), h("span", { class: "meta", text: "3년약정 열은 TV 결합 기준" })]),
       lgRatesTable(["요금제", "3년약정+TV", "2년약정", "1년약정", "무약정"], rows)
     ]));
+  }
+  function lgRenderPlan() {
+    var v = el("lgView-plan"); v.innerHTML = "";
     LG_JYAK.changes.forEach(function (grp) {
       var thead = h("thead", null, [h("tr", null, [h("th", { class: "l", text: "요금제" }), h("th", { text: "월요금" }), h("th", { text: "재약정 안내" }), h("th", { text: "" })])]);
       var tbody = h("tbody");
@@ -1513,20 +1516,22 @@
     if (lgState.built) return;
     host.innerHTML = "";
     var seg = h("div", { class: "seg", id: "lgViewSeg" });
-    [["rates", "요금표"], ["bundle", "결합 할인"], ["equip", "재약정 장비"]].forEach(function (p) {
+    [["plan", "재약정요금제"], ["rates", "인터넷티비요금표"], ["bundle", "결합 할인"], ["equip", "재약정 장비"]].forEach(function (p) {
       var b = h("button", { type: "button", "aria-pressed": String(lgState.view === p[0]), text: p[1] });
       b.addEventListener("click", function () {
         lgState.view = p[0];
         Array.prototype.forEach.call(seg.querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", "false"); });
         b.setAttribute("aria-pressed", "true");
-        ["rates", "bundle", "equip"].forEach(function (v) { el("lgView-" + v).hidden = v !== p[0]; });
+        ["plan", "rates", "bundle", "equip"].forEach(function (v) { el("lgView-" + v).hidden = v !== p[0]; });
       });
       seg.appendChild(b);
     });
     host.appendChild(seg);
-    host.appendChild(h("div", { id: "lgView-rates", class: "lg-views" }));
+    host.appendChild(h("div", { id: "lgView-plan", class: "lg-views" }));
+    host.appendChild(h("div", { id: "lgView-rates", class: "lg-views", hidden: true }));
     host.appendChild(h("div", { id: "lgView-bundle", class: "lg-views", hidden: true }));
     host.appendChild(h("div", { id: "lgView-equip", class: "lg-views", hidden: true }));
+    lgRenderPlan();
     lgRenderRates();
     lgRenderBundles();
     lgRenderEquipment();
