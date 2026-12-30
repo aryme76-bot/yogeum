@@ -1808,40 +1808,26 @@
   function feeCalcSummaryText(NET, SIM, C) {
     function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product, r = computeFeeCalc(NET, SIM, C);
-    var out = [];
-    if (car && prod) { out.push(shortName(car.name) + " " + C.speed); out.push(prod.name); }
-    out.push("[월요금]");
-    r.lines.forEach(function (l) { out.push(l[0] + " " + won(l[1]) + "원"); });
-    if (r.simLines.length) {
-      if (r.lines.length) out.push("유선 소계 " + won(r.wired) + "원");
-      out.push("[유심 · 기본요금 → 선택약정]");
-      r.simLines.forEach(function (l) { out.push(l[0].replace(/^유심 /, "") + " 기본 " + won(l[1]) + "원 → 선택약정 " + won(l[2]) + "원"); });
-      out.push("유심 소계 기본 " + won(r.simBase) + "원 / 선택약정 " + won(r.simDisc) + "원");
-      out.push("선택약정으로 월 절감 -" + won(r.simBase - r.simDisc) + "원");
-      out.push("[총 합계 (유선 + 유심)]");
-      out.push("기본요금 기준 " + won(r.wired + r.simBase) + "원");
-      out.push("선택약정 기준 " + won(r.wired + r.simDisc) + "원");
-    } else if (r.lines.length) {
-      out.push("월 합계 " + won(r.monthly) + "원");
-    }
-    if (r.install != null) {
-      out.push("[설치비]");
-      out.push((prod.tv == null ? "인터넷 단독" : (C.extraTv ? "인+티+티" : "인+티")) + " " + won(r.install) + "원");
-    }
+    var monthly = "";
+    if (r.simLines.length && r.lines.length) monthly = r.wired + r.simDisc;
+    else if (r.simLines.length) monthly = r.simDisc;
+    else if (r.lines.length) monthly = r.monthly;
+    var giftStr = "";
     if (r.giftNet != null || C.sims.length) {
-      out.push("[사은품 (만원)]");
-      if (r.giftNet != null) {
-        out.push("인터넷·TV " + manWon(r.giftNet));
-        if (r.giftParts.length) out.push(r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + "));
-      }
-      if (C.sims.length) out.push("유심 " + C.sims.length + "회선 " + manWon(r.giftSim));
-      if (r.ded) out.push("차감 -" + manWon(r.ded));
       var tot = (r.giftNet || 0) + r.giftSim - r.ded;
-      out.push("총액 " + manWon(tot));
-      if (r.giftNetCash != null) out.push("현금 기준 " + manWon(r.giftNetCash + r.giftSim - r.ded));
+      giftStr = manWon(tot) + (r.giftNetCash != null ? " (현금 " + manWon(r.giftNetCash + r.giftSim - r.ded) + ")" : "");
+      if (r.giftParts && r.giftParts.length) giftStr += " · " + r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + ");
     }
-    if (r.notes.length) { out.push("[참고]"); r.notes.forEach(function (t) { out.push(t); }); }
-    return out.join("\n");
+    var data = {
+      counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
+      ssn: "", avail: "", address: "",
+      carrier: car ? car.name : "", product: prod ? prod.name : "",
+      phonebundle: prod && prod.bundle != null ? prod.bundle : "",
+      monthly: monthly, install: r.install != null ? r.install : "",
+      autopay: "", giftaccount: "", email: "", gift: giftStr,
+      prev: "", multiline: C.sims && C.sims.length ? C.sims.length + "회선" : "", note: ""
+    };
+    return quoteTemplateText(data);
   }
 
   function renderFeeCalcResult(resultEl, NET, SIM, C) {
@@ -2731,12 +2717,8 @@
     ctx.closePath();
   }
   function won0(v) { return (v === "" || v == null) ? "" : Number(v).toLocaleString("ko-KR") + "원"; }
-  function renderQuoteCanvas(data) {
-    var S = 2;
-    var W = 520 * S, PAD = 28 * S, contentW = W - PAD * 2;
-    var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
-    var mctx = document.createElement("canvas").getContext("2d");
-    var fields = [
+  function quoteFieldsFor(data) {
+    return [
       ["상담원", data.counselor], ["고객명", data.customer], ["핸드폰 번호", data.phone], ["핸드폰 명의자", data.phoneowner],
       ["핸드폰 통신사", data.phonecarrier], ["주민 번호", data.ssn], ["가용 확인", data.avail], ["설치 주소", data.address],
       ["가입할 통신사", data.carrier], ["가입할 상품명", data.product], ["핸드폰 결합", won0(data.phonebundle)],
@@ -2744,6 +2726,16 @@
       ["사은품은행/계좌번호", data.giftaccount], ["청구서 받을 이메일", data.email], ["사은품", data.gift],
       ["전 통신사/약정/위약금", data.prev], ["다회선", data.multiline], ["특이사항", data.note]
     ];
+  }
+  function quoteTemplateText(data) {
+    return quoteFieldsFor(data).map(function (f) { return "■ " + f[0] + " : " + (f[1] == null ? "" : f[1]); }).join("\n");
+  }
+  function renderQuoteCanvas(data) {
+    var S = 2;
+    var W = 520 * S, PAD = 28 * S, contentW = W - PAD * 2;
+    var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+    var mctx = document.createElement("canvas").getContext("2d");
+    var fields = quoteFieldsFor(data);
     mctx.font = "700 " + (13.5 * S) + "px " + FONT;
     var labelW = 0;
     fields.forEach(function (f) { labelW = Math.max(labelW, mctx.measureText("■ " + f[0] + " : ").width); });
