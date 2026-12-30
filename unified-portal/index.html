@@ -448,6 +448,7 @@
         </div>
         <div class="nav-group">
           <div class="nav-group-title">관리</div>
+          <button type="button" data-view="productmanage" data-perm="priceEdit" hidden><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M8 4v5"></path><path d="M7 13h3M7 16h3"></path></svg>상품 관리</button>
           <button type="button" data-view="accounts" data-perm="accountManage" hidden><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><circle cx="17" cy="9" r="2.3"></circle><path d="M17 13c2.3 0 4.3 1.9 4.3 4.6"></path></svg>계정 관리</button>
           <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9"></path><path d="M3 4v5h5"></path><path d="M12 7v5l3 3"></path></svg>변경 이력</button>
         </div>
@@ -498,6 +499,18 @@
           <button type="button" class="btn primary" id="newNoticeBtn" hidden>+ 공지 작성</button>
         </div>
         <div class="list" id="noticeBoardList"></div>
+      </div>
+    </section>
+
+    <!-- 상품 관리 -->
+    <section class="view" id="view-productmanage" hidden>
+      <div class="card">
+        <div class="toolbar" style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+          <h2 style="margin:0;font-size:15px;">상품 관리</h2>
+          <span style="flex:1;color:var(--ink-3);font-size:12.5px;">여기서 수정하거나 노출/비노출을 바꾸면 요금표에 바로 반영됩니다.</span>
+        </div>
+        <div class="seg" id="pmChannelSeg"></div>
+        <div id="pmList" style="margin-top:12px;"></div>
       </div>
     </section>
 
@@ -816,8 +829,9 @@
   }
 
   function showView(name) {
-    ["rates", "feecheck", "requests", "notices", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
+    ["rates", "feecheck", "requests", "notices", "productmanage", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
     document.querySelectorAll("nav.side-nav button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.view === name)); });
+    if (name === "productmanage") renderProductManageView();
   }
   document.querySelectorAll("nav.side-nav button").forEach(function (b) { b.addEventListener("click", function () { showView(b.dataset.view); }); });
 
@@ -866,8 +880,8 @@
   }
 
   function subscribeRates() {
-    db.collection("rates").doc("cpa").onSnapshot(function (snap) { state.ratesCpa = snap.exists ? snap.data() : null; renderRatesView(); });
-    db.collection("rates").doc("oncall").onSnapshot(function (snap) { state.ratesOncall = snap.exists ? snap.data() : null; renderRatesView(); });
+    db.collection("rates").doc("cpa").onSnapshot(function (snap) { state.ratesCpa = snap.exists ? snap.data() : null; renderRatesView(); renderProductManageView(); });
+    db.collection("rates").doc("oncall").onSnapshot(function (snap) { state.ratesOncall = snap.exists ? snap.data() : null; renderRatesView(); renderProductManageView(); });
     db.collection("rates").doc("oncall_maturity").onSnapshot(function (snap) { state.ratesOncallMaturity = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("multiline").onSnapshot(function (snap) { state.ratesMultiline = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("corp").onSnapshot(function (snap) { state.ratesCorp = snap.exists ? snap.data() : null; renderRatesView(); });
@@ -1046,15 +1060,58 @@
     }).catch(function (e) { alert("저장 실패: " + e.message); });
   }
 
+  var pmState = { channel: "cpa" };
+  function renderProductManageView() {
+    if (!state.profile || !hasPerm("priceEdit")) return;
+    var seg = el("pmChannelSeg"); seg.innerHTML = "";
+    [["cpa", "CPA"], ["oncall", "원콜"]].forEach(function (pair) {
+      var b = h("button", { type: "button", "aria-pressed": String(pmState.channel === pair[0]), text: pair[1] });
+      b.addEventListener("click", function () { pmState.channel = pair[0]; renderProductManageView(); });
+      seg.appendChild(b);
+    });
+    var host = el("pmList"); host.innerHTML = "";
+    var data = pmState.channel === "cpa" ? state.ratesCpa : state.ratesOncall;
+    if (!data || !data.channels || !data.channels.length) { host.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." })); return; }
+    data.channels.forEach(function (ch, chIdx) {
+      (ch.carriers || []).forEach(function (c, carrierIdx) {
+        if (c.type === "sim" || !c.products) return;
+        var sec = h("section", { class: "carrier" });
+        sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: ch.name + " · " + c.name }), h("span", { text: c.products.length + "종" })]));
+        var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "월요금" }), h("th", { text: "총 사은품" }), h("th", { text: "" })];
+        var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
+        var tb = h("tbody");
+        c.products.forEach(function (p, pIdx) {
+          var nameCell = p.hidden
+            ? h("td", { class: "l" }, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(p.name)])
+            : h("td", { class: "l", text: p.name });
+          var actions = h("td");
+          var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
+          editBtn.addEventListener("click", function () { openEditDialog(pmState.channel, chIdx, carrierIdx, pIdx); });
+          actions.appendChild(editBtn);
+          var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
+          toggleBtn.addEventListener("click", function () { toggleProductHidden(pmState.channel, chIdx, carrierIdx, pIdx); });
+          actions.appendChild(toggleBtn);
+          tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, [
+            nameCell,
+            h("td", { class: "num", text: won(p.monthly) }),
+            h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
+            actions
+          ]));
+        });
+        tbl.appendChild(tb);
+        sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
+        host.appendChild(sec);
+      });
+    });
+  }
+
   function renderCarrierTable(channelKey, chIdx, carrierIdx, c, speedFilter) {
     if (c.type === "sim") return renderSimTable(c);
     var sec = h("section", { class: "carrier" });
-    var canManage = hasPerm("priceEdit") && channelKey;
-    var products = c.products || [];
-    if (!canManage) products = products.filter(function (p) { return !p.hidden; });
+    var products = (c.products || []).filter(function (p) { return !p.hidden; });
     if (speedFilter && speedFilter !== "all") products = products.filter(function (p) { return speedOf(p.name).label === speedFilter; });
     var groupBySpeed = !speedFilter || speedFilter === "all";
-    var orig = products.map(function (p, i) { return { p: p, pIdx: c.products.indexOf(p) }; });
+    var orig = products.map(function (p) { return { p: p }; });
     if (groupBySpeed) orig.sort(function (a, b) { return speedOf(a.p.name).mbps - speedOf(b.p.name).mbps; });
     sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: products.length + "종" })]));
     var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
@@ -1062,7 +1119,7 @@
     var tb = h("tbody");
     var lastSpeed = null;
     orig.forEach(function (entry) {
-      var p = entry.p, pIdx = entry.pIdx;
+      var p = entry.p;
       if (groupBySpeed) {
         var sp = speedOf(p.name).label;
         if (sp !== lastSpeed) { tb.appendChild(h("tr", { class: "speed-group" }, [h("td", { colspan: "9", text: sp })])); lastSpeed = sp; }
@@ -1071,15 +1128,7 @@
       var quoteBtn = h("button", { type: "button", class: "btn small", text: "견적서" });
       quoteBtn.addEventListener("click", function () { openQuoteDialog(c.name, p); });
       actions.appendChild(quoteBtn);
-      if (canManage) {
-        var editBtn = h("button", { type: "button", class: "btn small", text: "수정", style: "margin-left:6px" });
-        editBtn.addEventListener("click", function () { openEditDialog(channelKey, chIdx, carrierIdx, pIdx); });
-        actions.appendChild(editBtn);
-        var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
-        toggleBtn.addEventListener("click", function () { toggleProductHidden(channelKey, chIdx, carrierIdx, pIdx); });
-        actions.appendChild(toggleBtn);
-      }
-      var rowChildren = [
+      tb.appendChild(h("tr", null, [
         h("td", { class: "l", text: p.name }),
         h("td", { class: "num", text: won(p.internet) }),
         h("td", { class: "num" + (p.tv == null ? " dim" : ""), text: won(p.tv) }),
@@ -1089,9 +1138,7 @@
         h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
         giftParts(p.gift),
         actions
-      ];
-      if (p.hidden) rowChildren[0] = h("td", { class: "l" }, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(p.name)]);
-      tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, rowChildren));
+      ]));
     });
     tbl.appendChild(tb);
     sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
