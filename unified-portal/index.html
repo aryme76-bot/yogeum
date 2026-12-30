@@ -65,10 +65,17 @@
   .btn.small { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
   .btn:disabled { opacity: .45; }
 
-  nav.tabs { display: flex; gap: 4px; border-bottom: 1.5px solid var(--line); overflow-x: auto; }
-  nav.tabs button { border: 0; background: transparent; padding: 10px 12px; margin-bottom: -1.5px; border-radius: 8px 8px 0 0; border-bottom: 2.5px solid transparent; font-weight: 700; font-size: 14.5px; color: var(--ink-2); white-space: nowrap; transition: background .12s, color .12s; }
-  nav.tabs button:hover { background: var(--row-alt); color: var(--ink); }
-  nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-soft); }
+  .app-shell { display: flex; align-items: flex-start; gap: 18px; }
+  .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  nav.side-nav { display: flex; flex-direction: column; gap: 3px; flex: 0 0 168px; position: sticky; top: 64px; }
+  nav.side-nav button, .side-nav-link { border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 9px; border-left: 2.5px solid transparent; font-weight: 700; font-size: 14px; color: var(--ink-2); white-space: nowrap; transition: background .12s, color .12s; text-decoration: none; display: block; }
+  nav.side-nav button:hover, .side-nav-link:hover { background: var(--row-alt); color: var(--ink); }
+  nav.side-nav button[aria-selected="true"] { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft); }
+  .side-nav-link { color: var(--ink-3); font-size: 13px; }
+  @media (max-width: 760px) {
+    .app-shell { flex-direction: column; }
+    nav.side-nav { flex-direction: row; flex-wrap: wrap; width: 100%; position: static; border-bottom: 1.5px solid var(--line); padding-bottom: 6px; }
+  }
 
   section.view[hidden] { display: none; }
   section.view { display: flex; flex-direction: column; gap: 14px; }
@@ -350,13 +357,18 @@
       </div>
     </header>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" data-view="rates" aria-selected="true">요금표</button>
-      <button type="button" data-view="feecheck" data-perm="tab_feecheck" hidden>수수료 확인</button>
-      <button type="button" data-view="requests" data-perm="tab_requests" hidden>사은품 요청</button>
-      <button type="button" data-view="accounts" data-perm="accountManage" hidden>계정 관리</button>
-      <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden>변경 이력</button>
-    </nav>
+    <div class="app-shell">
+      <nav class="side-nav" role="tablist">
+        <button type="button" data-view="rates" aria-selected="true">요금표</button>
+        <button type="button" data-view="feecheck" data-perm="tab_feecheck" hidden>수수료 확인</button>
+        <button type="button" data-view="requests" data-perm="tab_requests" hidden>사은품 요청</button>
+        <button type="button" data-view="notices" data-perm="tab_notices" hidden>공지방</button>
+        <a class="side-nav-link" href="../lg/" target="_blank" rel="noopener">LG 재약정 ↗</a>
+        <button type="button" data-view="accounts" data-perm="accountManage" hidden>계정 관리</button>
+        <button type="button" id="navHistory" data-view="history" data-perm="historyView" hidden>변경 이력</button>
+      </nav>
+
+      <div class="app-main">
 
     <!-- 요금표 -->
     <section class="view" id="view-rates">
@@ -392,6 +404,17 @@
       </div>
     </section>
 
+    <!-- 공지방 -->
+    <section class="view" id="view-notices" hidden>
+      <div class="card">
+        <div class="toolbar" style="display:flex;gap:8px;margin-bottom:10px;">
+          <span style="flex:1"></span>
+          <button type="button" class="btn primary" id="newNoticeBtn" hidden>+ 공지 작성</button>
+        </div>
+        <div class="list" id="noticeBoardList"></div>
+      </div>
+    </section>
+
     <!-- 계정 관리 -->
     <section class="view" id="view-accounts" hidden>
       <div class="card">
@@ -409,8 +432,29 @@
         <div class="list" id="histList"></div>
       </div>
     </section>
+      </div>
+    </div>
   </div>
 </div>
+
+<dialog class="sheet" id="noticeDialog">
+  <form class="sheet-inner" id="noticeForm">
+    <h2>공지 작성</h2>
+    <div class="field"><label>제목</label><input id="ntc-title" required></div>
+    <div class="field"><label>내용</label><textarea id="ntc-body" rows="5" required></textarea></div>
+    <div class="field">
+      <label>전달 대상</label>
+      <div class="perm-grid">
+        <label class="chk-inline"><input type="checkbox" id="ntc-all"> 전체 공지</label>
+        <label class="chk-inline"><input type="checkbox" id="ntc-lead"> 팀장 공지</label>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="noticeCancel">취소</button>
+      <button type="submit" class="btn primary">등록</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog class="sheet" id="editDialog">
   <form class="sheet-inner" id="editForm">
@@ -562,7 +606,7 @@
     ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null, ratesMultiline: null, ratesCorp: null,
     mlCarrier: "kt", corpCarrier: "lg", quoteInputs: {},
     ratesCarrier: null, subChannel: 0, ratesSpeed: "all", feeCalcMode: false,
-    accounts: [], requests: [], history: []
+    accounts: [], requests: [], history: [], announcements: []
   };
 
   var ROLE_LABELS = { counselor: "상담사", itteam: "전산팀", sales: "영업(외부)", online: "온라인", teamlead: "팀장", admin: "관리자" };
@@ -594,7 +638,8 @@
       accountManage: role === "admin",
       historyView: role === "admin" || role === "teamlead",
       tab_feecheck: true,
-      tab_requests: true
+      tab_requests: true,
+      tab_notices: true
     };
     channelPermEntries().forEach(function (e) {
       d[e.key] = (e.topChannel === "multiline" || e.topChannel === "corp")
@@ -677,6 +722,7 @@
     el("navHistory").hidden = !canSeeHistory;
     subscribeRates();
     subscribeRequests();
+    subscribeAnnouncements();
     if (hasPerm("accountManage")) subscribeAccounts();
     if (canSeeHistory) subscribeHistory();
     subscribeFeeHistory();
@@ -684,10 +730,10 @@
   }
 
   function showView(name) {
-    ["rates", "feecheck", "requests", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
-    document.querySelectorAll("nav.tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.view === name)); });
+    ["rates", "feecheck", "requests", "notices", "accounts", "history"].forEach(function (v) { el("view-" + v).hidden = v !== name; });
+    document.querySelectorAll("nav.side-nav button").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.view === name)); });
   }
-  document.querySelectorAll("nav.tabs button").forEach(function (b) { b.addEventListener("click", function () { showView(b.dataset.view); }); });
+  document.querySelectorAll("nav.side-nav button").forEach(function (b) { b.addEventListener("click", function () { showView(b.dataset.view); }); });
 
   /* =============== 요금표 =============== */
   var TOP_CHANNELS = [["cpa", "CPA"], ["oncall", "원콜"], ["multiline", "멀티라인"], ["corp", "기업"]];
@@ -2371,7 +2417,7 @@
       }
     });
     host.appendChild(rateGroup);
-    [["tab_feecheck", "수수료 확인"], ["tab_requests", "사은품 요청"], ["accountManage", "계정 관리"], ["historyView", "변경 이력"], ["priceEdit", "단가 수정"]].forEach(function (pair) {
+    [["tab_feecheck", "수수료 확인"], ["tab_requests", "사은품 요청"], ["tab_notices", "공지방"], ["accountManage", "계정 관리"], ["historyView", "변경 이력"], ["priceEdit", "단가 수정"]].forEach(function (pair) {
       keys.push(pair[0]);
       host.appendChild(h("label", { class: "chk-inline perm-flat" }, [h("input", { type: "checkbox", id: "perm-" + pair[0] }), document.createTextNode(" " + pair[1])]));
     });
@@ -2506,6 +2552,51 @@
       status: "pending_lead", counselorUid: state.uid, counselorName: state.profile.name,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }).then(function () { el("reqDialog").close(); });
+  });
+
+  /* =============== 공지방 =============== */
+  function subscribeAnnouncements() {
+    db.collection("announcements").orderBy("ts", "desc").limit(200).onSnapshot(function (snap) {
+      state.announcements = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      renderNoticeBoard();
+    }, function (e) { console.error(e); });
+  }
+  function renderNoticeBoard() {
+    el("newNoticeBtn").hidden = !isLeadOrAdmin();
+    var box = el("noticeBoardList"); box.innerHTML = "";
+    var visible = state.announcements.filter(function (n) { return n.audienceAll || (n.audienceTeamlead && isLeadOrAdmin()); });
+    if (!visible.length) { box.appendChild(h("div", { class: "empty", text: "등록된 공지가 없습니다." })); return; }
+    visible.forEach(function (n) {
+      var tags = [];
+      if (n.audienceAll) tags.push("전체 공지");
+      if (n.audienceTeamlead) tags.push("팀장 공지");
+      var head = h("div", null, [h("b", { text: n.title })]);
+      tags.forEach(function (t) { head.appendChild(h("span", { class: "pill", style: "margin-left:6px", text: t })); });
+      var card = h("div", { class: "card" }, [
+        head,
+        h("div", { style: "white-space:pre-wrap;margin-top:4px", text: n.body }),
+        h("div", { style: "margin-top:6px;font-size:12px;color:var(--ink-3)", text: (n.authorName || "") + (n.ts && n.ts.toDate ? " · " + n.ts.toDate().toLocaleString("ko-KR") : "") })
+      ]);
+      if (isLeadOrAdmin()) {
+        var delBtn = h("button", { type: "button", class: "btn small warn", text: "삭제" });
+        delBtn.addEventListener("click", function () { if (window.confirm("이 공지를 삭제할까요?")) db.collection("announcements").doc(n.id).delete(); });
+        card.appendChild(h("div", { style: "margin-top:6px" }, [delBtn]));
+      }
+      box.appendChild(card);
+    });
+  }
+  el("newNoticeBtn").addEventListener("click", function () { el("noticeForm").reset(); el("noticeDialog").showModal(); });
+  el("noticeCancel").addEventListener("click", function () { el("noticeDialog").close(); });
+  el("noticeForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var all = el("ntc-all").checked, lead = el("ntc-lead").checked;
+    if (!all && !lead) { window.alert("전체 공지 또는 팀장 공지 중 하나 이상 선택해 주세요."); return; }
+    db.collection("announcements").add({
+      title: el("ntc-title").value.trim(), body: el("ntc-body").value.trim(),
+      audienceAll: all, audienceTeamlead: lead,
+      authorName: state.profile.name, authorUid: state.uid,
+      ts: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function () { el("noticeDialog").close(); });
   });
 })();
 </script>
