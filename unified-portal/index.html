@@ -129,15 +129,18 @@
   .qc-panel input[type="number"] { width: 84px; text-align: right; }
   .chk-inline { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
   .chk-inline input { width: 16px; height: 16px; accent-color: var(--accent); }
-  .perm-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-  .perm-grid .chk-inline { white-space: nowrap; }
-  .perm-group { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-  .perm-group-title { font-size: 12px; font-weight: 800; color: var(--ink-3); }
-  .perm-channel { display: flex; flex-direction: column; gap: 6px; }
-  .perm-exp { align-self: flex-start; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; color: var(--ink); }
-  .perm-exp::before { content: "▸"; font-size: 10px; color: var(--ink-3); }
-  .perm-exp.open::before { content: "▾"; }
-  .perm-sub { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 2px 4px 2px 18px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .perm-grid { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+  .perm-group { border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 2px; }
+  .perm-group-title { font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-3); padding: 2px 8px 6px; }
+  .perm-grid .chk-inline { white-space: nowrap; flex: 0 0 auto; width: auto; padding: 7px 8px; border-radius: 9px; }
+  .perm-grid .chk-inline:hover { background: var(--row-alt); }
+  .perm-grid .chk-inline input { flex: 0 0 16px; }
+  .perm-channel { display: flex; flex-direction: column; }
+  .perm-exp { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: 0; background: transparent; border-radius: 9px; padding: 7px 8px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .perm-exp:hover { background: var(--row-alt); }
+  .perm-exp::after { content: "▸"; font-size: 11px; color: var(--ink-3); transition: transform .15s; }
+  .perm-exp.open::after { transform: rotate(90deg); }
+  .perm-sub { display: flex; flex-wrap: wrap; gap: 0 4px; padding: 0 4px 6px 20px; }
   .perm-flat { white-space: nowrap; }
   .qc-panel .chk-inline { font-size: 12.5px; padding-bottom: 7px; }
   .qc-panel .chk-inline input { accent-color: var(--qc-accent, var(--accent)); }
@@ -313,7 +316,7 @@
   .empty { padding: 28px 16px; text-align: center; color: var(--ink-2); }
   .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
   .field label { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
-  .field input, .field textarea, .field select { padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line-strong); width: 100%; }
+  .field input:not([type="checkbox"]), .field textarea, .field select { padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line-strong); width: 100%; }
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 14px; }
   dialog.sheet { border: 0; border-radius: 14px; padding: 0; max-width: 460px; width: calc(100% - 32px); background: var(--surface); color: var(--ink); }
   dialog.sheet::backdrop { background: rgba(0,0,0,.45); }
@@ -2679,9 +2682,17 @@
       }
     });
     host.appendChild(rateGroup);
-    [["tab_feecheck", "수수료 확인"], ["tab_requests", "사은품 요청"], ["tab_notices", "공지방"], ["accountManage", "계정 관리"], ["historyView", "변경 이력"], ["priceEdit", "단가 수정"]].forEach(function (pair) {
-      keys.push(pair[0]);
-      host.appendChild(h("label", { class: "chk-inline perm-flat" }, [h("input", { type: "checkbox", id: "perm-" + pair[0] }), document.createTextNode(" " + pair[1])]));
+    [
+      ["업무", [["tab_feecheck", "수수료 확인"], ["tab_requests", "사은품 요청"], ["tab_notices", "공지방"]]],
+      ["관리", [["accountManage", "계정 관리"], ["historyView", "변경 이력"], ["priceEdit", "단가 수정"]]]
+    ].forEach(function (grp) {
+      var box = h("div", { class: "perm-group" });
+      box.appendChild(h("div", { class: "perm-group-title", text: grp[0] }));
+      grp[1].forEach(function (pair) {
+        keys.push(pair[0]);
+        box.appendChild(h("label", { class: "chk-inline perm-flat" }, [h("input", { type: "checkbox", id: "perm-" + pair[0] }), document.createTextNode(" " + pair[1])]));
+      });
+      host.appendChild(box);
     });
     PERM_KEYS = keys;
   }
