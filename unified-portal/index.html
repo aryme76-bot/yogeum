@@ -106,6 +106,8 @@
   table.rates td.l { white-space: normal; font-weight: 500; min-width: 200px; }
   table.rates tbody tr:nth-child(odd) { background: var(--row-alt); }
   table.rates tr.speed-group td { text-align: left; background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 13px; letter-spacing: .02em; padding: 7px 10px; border-top: 2px solid var(--line-strong); }
+  table.rates tr.row-hidden { opacity: .55; }
+  table.rates tr.row-hidden:hover { opacity: .85; }
   td.dim { color: var(--ink-3); }
   td.total { font-weight: 700; color: var(--accent); }
   td.parts { text-align: left; color: var(--ink-2); font-size: 12px; }
@@ -1026,13 +1028,33 @@
     return sec;
   }
 
+  function toggleProductHidden(channelKey, chIdx, carrierIdx, productIdx) {
+    var data = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
+    var newData = JSON.parse(JSON.stringify(data));
+    var p = newData.channels[chIdx].carriers[carrierIdx].products[productIdx];
+    var before = !!p.hidden;
+    p.hidden = !before;
+    db.collection("rates").doc(channelKey).set(newData).then(function () {
+      return db.collection("history").add({
+        ts: firebase.firestore.FieldValue.serverTimestamp(),
+        adminUid: state.uid, adminName: state.profile.name,
+        channel: channelKey + ":" + newData.channels[chIdx].name,
+        carrier: newData.channels[chIdx].carriers[carrierIdx].name,
+        product: p.name,
+        diffs: [{ field: p.name + ".hidden", old: before, new: !before }]
+      });
+    }).catch(function (e) { alert("저장 실패: " + e.message); });
+  }
+
   function renderCarrierTable(channelKey, chIdx, carrierIdx, c, speedFilter) {
     if (c.type === "sim") return renderSimTable(c);
     var sec = h("section", { class: "carrier" });
+    var canManage = hasPerm("priceEdit") && channelKey;
     var products = c.products || [];
+    if (!canManage) products = products.filter(function (p) { return !p.hidden; });
     if (speedFilter && speedFilter !== "all") products = products.filter(function (p) { return speedOf(p.name).label === speedFilter; });
     var groupBySpeed = !speedFilter || speedFilter === "all";
-    var orig = products.map(function (p, i) { return { p: p, pIdx: i }; });
+    var orig = products.map(function (p, i) { return { p: p, pIdx: c.products.indexOf(p) }; });
     if (groupBySpeed) orig.sort(function (a, b) { return speedOf(a.p.name).mbps - speedOf(b.p.name).mbps; });
     sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: c.name }), h("span", { text: products.length + "종" })]));
     var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]), h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" }), h("th", { text: "" })];
@@ -1049,12 +1071,15 @@
       var quoteBtn = h("button", { type: "button", class: "btn small", text: "견적서" });
       quoteBtn.addEventListener("click", function () { openQuoteDialog(c.name, p); });
       actions.appendChild(quoteBtn);
-      if (hasPerm("priceEdit") && channelKey) {
+      if (canManage) {
         var editBtn = h("button", { type: "button", class: "btn small", text: "수정", style: "margin-left:6px" });
         editBtn.addEventListener("click", function () { openEditDialog(channelKey, chIdx, carrierIdx, pIdx); });
         actions.appendChild(editBtn);
+        var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
+        toggleBtn.addEventListener("click", function () { toggleProductHidden(channelKey, chIdx, carrierIdx, pIdx); });
+        actions.appendChild(toggleBtn);
       }
-      tb.appendChild(h("tr", null, [
+      var rowChildren = [
         h("td", { class: "l", text: p.name }),
         h("td", { class: "num", text: won(p.internet) }),
         h("td", { class: "num" + (p.tv == null ? " dim" : ""), text: won(p.tv) }),
@@ -1064,7 +1089,9 @@
         h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
         giftParts(p.gift),
         actions
-      ]));
+      ];
+      if (p.hidden) rowChildren[0] = h("td", { class: "l" }, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(p.name)]);
+      tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, rowChildren));
     });
     tbl.appendChild(tb);
     sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
@@ -1474,14 +1501,14 @@
     var car = carrierObj();
     if (car) {
       var seen = {};
-      car.products.forEach(function (p) { var sp = speedOf(p.name); seen[sp.label] = sp.mbps; });
+      car.products.filter(function (p) { return !p.hidden; }).forEach(function (p) { var sp = speedOf(p.name); seen[sp.label] = sp.mbps; });
       var labels = Object.keys(seen).sort(function (a, b) { return seen[a] - seen[b]; });
       stepsEl.appendChild(fcStepBox(n++, "인터넷 속도", null, [h("div", { class: "fc-chips" }, labels.map(function (l) {
         return fcChip(l, C.speed === l, function () { C.speed = l; C.product = null; renderFeeCalcView(); });
       }))]));
     }
     if (car && C.speed) {
-      var list = car.products.filter(function (p) { return speedOf(p.name).label === C.speed; });
+      var list = car.products.filter(function (p) { return !p.hidden && speedOf(p.name).label === C.speed; });
       stepsEl.appendChild(fcStepBox(n++, "상품", "월요금 · 사은품", [h("div", { class: "fc-plist" }, list.map(function (p) {
         var b = h("button", { type: "button", class: "fc-popt", "aria-pressed": String(C.product === p) }, [
           h("span", { class: "nm", text: p.name }),
