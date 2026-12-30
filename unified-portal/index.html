@@ -2057,9 +2057,18 @@
   function feeCalcCustomerQuoteProduct(car, prod, C, r) {
     var et = car.policy && car.policy.extraTv;
     var extraTvFee = (C.extraTv > 0 && et && et.monthly != null) ? et.monthly * C.extraTv : 0;
-    var giftTotal = (prod.gift ? prod.gift.total : 0) + r.giftExtraTv;
-    var giftRaw = prod.gift ? prod.gift.raw : "";
-    if (r.giftExtraTv) giftRaw = (giftRaw ? giftRaw + " + " : "") + "추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv);
+    // 사은품은 계산 결과의 총액과 같게 (추가 TV · 유심 더하고 차감 빼기)
+    var hasGift = r.giftNet != null || r.giftExtraTv || C.sims.length || r.ded;
+    var giftTotal = (r.giftNet || 0) + r.giftExtraTv + r.giftSim - r.ded;
+    var giftRaw = [
+      prod.gift ? prod.gift.raw : "",
+      r.giftExtraTv ? "추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv) : "",
+      C.sims.length ? "유심 " + C.sims.length + "회선 +" + manWon(r.giftSim) : "",
+      r.ded ? "차감 -" + manWon(r.ded) : ""
+    ].filter(Boolean).join(" + ");
+    // 할인액이 따로 저장돼 있지 않은 상품은 월요금과 결합금액의 차이로 계산
+    var bundleDiscount = prod.bundleDiscount != null ? prod.bundleDiscount
+      : (prod.monthly != null && prod.bundle != null ? prod.monthly - prod.bundle : null);
     return {
       name: prod.name + extraTvSuffix(car, C),
       internet: prod.internet,
@@ -2067,8 +2076,8 @@
       stb: prod.stb,
       monthly: r.monthly,
       bundle: prod.bundle != null ? prod.bundle + extraTvFee : null,
-      bundleDiscount: prod.bundleDiscount,
-      gift: { total: giftTotal || null, raw: giftRaw }
+      bundleDiscount: bundleDiscount,
+      gift: { total: hasGift ? giftTotal : null, raw: giftRaw }
     };
   }
 
@@ -3286,7 +3295,8 @@
         h("div", { text: "기존: " + (r.current || "-") + " / 추가요청: " + r.amountMan + "만원" }),
         h("div", { text: "사유: " + r.reason })
       ]);
-      var canDecideLead = isLeadOrAdmin() && r.status === "pending_lead" && (isAdmin() || r.team === state.profile.team);
+      // 팀장은 본인이 올린 요청을 처리할 수 없다. 관리자는 모든 요청을 처리한다.
+      var canDecideLead = isLeadOrAdmin() && r.status === "pending_lead" && (isAdmin() || (r.team === state.profile.team && r.counselorUid !== state.uid));
       var canDecideFinal = isAdmin() && r.status === "pending_final";
       if (canDecideLead || canDecideFinal) {
         var apprBtn = h("button", { type: "button", class: "btn small primary", text: "승인" });
