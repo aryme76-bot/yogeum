@@ -1855,6 +1855,7 @@
     function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product, r = computeFeeCalc(NET, SIM, C);
     var wiredMonthly = (car && prod && r.lines.length) ? r.wired : null;
+    var bundleDiscount = (C.bundle && prod && prod.bundle != null && prod.monthly != null) ? (prod.monthly - prod.bundle) : null;
     var simMonthly = r.simLines.length ? r.simDisc : null;
     var giftStr = "";
     if (r.giftNet != null || r.giftExtraTv) {
@@ -1868,7 +1869,7 @@
       counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
       ssn: "", avail: "", address: "",
       carrier: car ? car.name : "", product: prod ? prod.name : "",
-      phonebundle: wiredMonthly != null ? won0(wiredMonthly) : "",
+      phonebundle: wiredMonthly != null ? won0(wiredMonthly) + (bundleDiscount != null ? " (휴대폰 결합 할인 " + won0(bundleDiscount) + ")" : "") : "",
       monthly: simMonthly != null ? won0(simMonthly) : "",
       install: r.install != null ? won0(r.install) : "",
       autopay: "", giftaccount: "", email: "", gift: giftStr,
