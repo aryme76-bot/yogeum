@@ -220,7 +220,6 @@
   .clogo-btn.on .clogo-img, .clogo-btn[aria-pressed="true"] .clogo-img { background: #fff; border-radius: 6px; padding: 1px 3px; }
   .clogo-img { height: 18px; width: auto; max-width: 36px; object-fit: contain; }
   .clogo-badge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; color: #fff; font-size: 9px; font-weight: 800; letter-spacing: -.02em; }
-  .ccalc-btn { white-space: nowrap; margin-left: 4px; }
   .fc-steps { display: flex; flex-direction: column; gap: 12px; }
   .fc-step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   .fc-step h3 { font-size: 13px; font-weight: 700; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0; }
@@ -1593,25 +1592,10 @@
       logoBtn.addEventListener("click", function () { state.ratesCarrier = picked ? null : i; state.ratesSpeed = "all"; renderRatesView(); });
       wrap.appendChild(logoBtn);
     });
-    var calcBtn = h("button", { type: "button", class: "btn small ccalc-btn", text: "요금계산기" });
-    calcBtn.addEventListener("click", function () { openFeeCalcForChannel(state.subChannel); });
-    wrap.appendChild(calcBtn);
     return wrap;
   }
 
   /* =============== CPA/원콜 요금 계산기 (yogeum/calc, yogeum/onecall/calc 기준) =============== */
-  function openFeeCalcForChannel(subChannelIdx) {
-    state.feeCalcMode = true;
-    var doc = feeCalcRatesDoc();
-    if (doc && doc.channels) {
-      var targetKey = doc.channels[subChannelIdx] && doc.channels[subChannelIdx].key;
-      var NET = doc.channels.filter(function (c) { return c.type !== "sim"; });
-      var netIdx = -1;
-      NET.forEach(function (c, i) { if (c.key === targetKey) netIdx = i; });
-      if (netIdx >= 0) feeCalcC().ch = netIdx;
-    }
-    renderRatesView();
-  }
   function openFeeCalcForProduct(channelKey, chIdx, carrierIdx, product) {
     state.topChannel = channelKey;
     state.feeCalcMode = true;
