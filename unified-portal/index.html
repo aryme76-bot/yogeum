@@ -1136,6 +1136,16 @@
       .filter(function (e) { return e.chIdx === mainChIdx; })
       .map(function (e) { return Object.assign({ channelKey: "cpa" }, e, { label: "원콜 · " + e.carrier.name }); });
   }
+  function parseGiftRawParts(raw) {
+    var out = [];
+    if (!raw) return out;
+    var re = /(현금|이모|페이백)\s*(\d+)/g, m;
+    while ((m = re.exec(String(raw)))) out.push([m[1], Number(m[2])]);
+    return out;
+  }
+  function existingGiftParts(p) {
+    return (p.gift && p.gift.parts && p.gift.parts.length) ? p.gift.parts : parseGiftRawParts(p.gift && p.gift.raw);
+  }
   function bulkGiftParts(inp) {
     return [["현금", numOrNull(inp.giftCash.value)], ["이모", numOrNull(inp.giftEmo.value)], ["페이백", numOrNull(inp.giftPayback.value)]]
       .filter(function (v) { return v[1] != null && v[1] !== 0; });
@@ -1226,7 +1236,7 @@
         var bundleDiscount0 = p.bundleDiscount != null ? p.bundleDiscount : ((p.monthly != null && p.bundle != null) ? (p.monthly - p.bundle) : "");
         var iBundleDiscount = h("input", { type: "number", value: bundleDiscount0 });
         var bundleComputed = h("span", { text: "-" });
-        var partsMap0 = {}; ((p.gift && p.gift.parts) || []).forEach(function (pt) { partsMap0[pt[0]] = pt[1]; });
+        var partsMap0 = {}; existingGiftParts(p).forEach(function (pt) { partsMap0[pt[0]] = pt[1]; });
         var iGiftCash = h("input", { type: "number", value: partsMap0["현금"] != null ? partsMap0["현금"] : "" });
         var iGiftEmo = h("input", { type: "number", value: partsMap0["이모"] != null ? partsMap0["이모"] : "" });
         var iGiftPayback = h("input", { type: "number", value: partsMap0["페이백"] != null ? partsMap0["페이백"] : "" });
@@ -2760,7 +2770,7 @@
     el("e-monthly").value = p.monthly == null ? "" : p.monthly;
     el("e-bundle-discount").value = p.bundleDiscount != null ? p.bundleDiscount : ((p.monthly != null && p.bundle != null) ? (p.monthly - p.bundle) : "");
     var editPartsMap = {};
-    ((p.gift && p.gift.parts) || []).forEach(function (pt) { editPartsMap[pt[0]] = pt[1]; });
+    existingGiftParts(p).forEach(function (pt) { editPartsMap[pt[0]] = pt[1]; });
     el("e-gift-cash").value = editPartsMap["현금"] != null ? editPartsMap["현금"] : "";
     el("e-gift-emo").value = editPartsMap["이모"] != null ? editPartsMap["이모"] : "";
     el("e-gift-payback").value = editPartsMap["페이백"] != null ? editPartsMap["페이백"] : "";
