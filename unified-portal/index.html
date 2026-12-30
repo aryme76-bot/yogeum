@@ -718,7 +718,7 @@
     profile: null, uid: null,
     topChannel: "cpa", // "cpa" | "oncall"
     rateMode: "m0", // oncall only: m0, m1, m2, m3
-    ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null, ratesMultiline: null, ratesCorp: null,
+    ratesCpa: null, ratesOncall: null, ratesMultiline: null, ratesCorp: null,
     mlCarrier: "kt", corpCarrier: "lg", quoteInputs: {},
     ratesCarrier: null, subChannel: 0, ratesSpeed: "all", feeCalcMode: false,
     accounts: [], requests: [], history: [], announcements: []
@@ -898,7 +898,6 @@
   function subscribeRates() {
     db.collection("rates").doc("cpa").onSnapshot(function (snap) { state.ratesCpa = snap.exists ? snap.data() : null; renderRatesView(); renderProductManageView(); });
     db.collection("rates").doc("oncall").onSnapshot(function (snap) { state.ratesOncall = snap.exists ? snap.data() : null; renderRatesView(); renderProductManageView(); });
-    db.collection("rates").doc("oncall_maturity").onSnapshot(function (snap) { state.ratesOncallMaturity = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("multiline").onSnapshot(function (snap) { state.ratesMultiline = snap.exists ? snap.data() : null; renderRatesView(); });
     db.collection("rates").doc("corp").onSnapshot(function (snap) { state.ratesCorp = snap.exists ? snap.data() : null; renderRatesView(); });
   }
@@ -980,11 +979,11 @@
 
   function currentChannelsObj() {
     if (state.topChannel === "cpa") return state.ratesCpa;
-    var idx = { m0: 0, m1: 1, m2: 2, m3: 3 }[state.rateMode];
-    if (!state.ratesOncallMaturity || !state.ratesOncallMaturity.channels) return null;
-    var mainCh = state.ratesOncallMaturity.channels[idx];
+    // 원콜(1개월/2개월 만기): 메인 상품표는 CPA 요금표를 그대로 사용하고, 유심은 원콜 자체 데이터를 유지
+    var cpaMain = ((state.ratesCpa && state.ratesCpa.channels) || []).filter(function (c) { return c.type !== "sim"; })[0] || null;
+    var mainCh = cpaMain ? Object.assign({}, cpaMain, { name: "원콜" }) : null;
     var simChannels = ((state.ratesOncall && state.ratesOncall.channels) || []).filter(function (c) { return c.type === "sim"; });
-    return { channels: [mainCh].concat(simChannels).filter(Boolean), notices: state.ratesOncallMaturity.notices || [] };
+    return { channels: [mainCh].concat(simChannels).filter(Boolean), notices: (state.ratesCpa && state.ratesCpa.notices) || [] };
   }
 
   function giftParts(g) {
