@@ -580,8 +580,8 @@
     <div class="field"><label>가입할 통신사</label><input id="cq-carrier" readonly></div>
     <div class="field"><label>가입할 상품명</label><input id="cq-product" readonly></div>
     <div class="form-grid">
-      <div class="field"><label>핸드폰 결합</label><input id="cq-phonebundle"></div>
-      <div class="field"><label>월 요금</label><input id="cq-monthly"></div>
+      <div class="field"><label>월요금</label><input id="cq-phonebundle"></div>
+      <div class="field"><label>유심요금제</label><input id="cq-monthly"></div>
       <div class="field"><label>설치비</label><input id="cq-install"></div>
       <div class="field"><label>자동이체</label><input id="cq-autopay"></div>
     </div>
@@ -1699,47 +1699,38 @@
     var n = 1;
     function netCh() { return NET[C.ch]; }
     function carrierObj() { return C.carrier == null ? null : netCh().carriers[C.carrier]; }
+    function fcFixed(label) { return h("span", { class: "fc-chip", "aria-pressed": "true", style: "cursor:default;" }, [label]); }
     if (NET.length > 1) {
-      stepsEl.appendChild(fcStepBox(n++, "단가표", null, [h("div", { class: "fc-chips" }, NET.map(function (ch, i) {
-        return fcChip(ch.name, C.ch === i, function () { C.ch = i; C.carrier = null; C.speed = null; C.product = null; C.ded = {}; C.sims = []; renderFeeCalcView(); });
-      }))]));
+      stepsEl.appendChild(fcStepBox(n++, "단가표", null, [h("div", { class: "fc-chips" }, [fcFixed(netCh().name)])]));
     }
-    stepsEl.appendChild(fcStepBox(n++, "통신사", null, [h("div", { class: "fc-chips" }, netCh().carriers.map(function (c, i) {
-      return fcChip(shortName(c.name), C.carrier === i, function () { C.carrier = i; C.speed = null; C.product = null; C.extraTv = 0; C.bundle = false; C.ded = {}; renderFeeCalcView(); });
-    }))]));
     var car = carrierObj();
     if (car) {
-      var seen = {};
-      car.products.filter(function (p) { return !p.hidden; }).forEach(function (p) { var sp = speedOf(p.name); seen[sp.label] = sp.mbps; });
-      var labels = Object.keys(seen).sort(function (a, b) { return seen[a] - seen[b]; });
-      stepsEl.appendChild(fcStepBox(n++, "인터넷 속도", null, [h("div", { class: "fc-chips" }, labels.map(function (l) {
-        return fcChip(l, C.speed === l, function () { C.speed = l; C.product = null; renderFeeCalcView(); });
-      }))]));
+      stepsEl.appendChild(fcStepBox(n++, "통신사", null, [h("div", { class: "fc-chips" }, [fcFixed(shortName(car.name))])]));
     }
     if (car && C.speed) {
-      var list = car.products.filter(function (p) { return !p.hidden && speedOf(p.name).label === C.speed; });
+      stepsEl.appendChild(fcStepBox(n++, "인터넷 속도", null, [h("div", { class: "fc-chips" }, [fcFixed(C.speed)])]));
+    }
+    if (car && C.product) {
+      var p = C.product;
       var ptbl = h("table", { class: "rates fc-ptable" }, [h("thead", null, [h("tr", null, [
         h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }),
         h("th", { text: "월요금" }), h("th", null, ["결합금액", h("br"), h("small", { style: "font-weight:400", text: "(휴대폰결합금액)" })]),
         h("th", { text: "총 사은품" }), h("th", { class: "l", text: "구성" })
       ])])]);
       var ptb = h("tbody");
-      list.forEach(function (p) {
-        var tr = h("tr", { class: "fc-prow" + (C.product === p ? " on" : "") }, [
-          h("td", { class: "l", text: p.name }),
-          h("td", { class: "num", text: won(p.internet) }),
-          h("td", { class: "num" + (p.tv == null ? " dim" : ""), text: won(p.tv) }),
-          h("td", { class: "num" + (p.stb == null ? " dim" : ""), text: won(p.stb) }),
-          h("td", { class: "num", text: won(p.monthly) }),
-          h("td", { class: "num" + (p.bundle == null ? " dim" : ""), text: won(p.bundle) }),
-          h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
-          giftParts(p.gift)
-        ]);
-        tr.addEventListener("click", function () { C.product = p; if (p.bundle == null) C.bundle = false; if (p.tv == null) C.extraTv = 0; renderFeeCalcView(); });
-        ptb.appendChild(tr);
-      });
+      var tr = h("tr", { class: "fc-prow on" }, [
+        h("td", { class: "l", text: p.name }),
+        h("td", { class: "num", text: won(p.internet) }),
+        h("td", { class: "num" + (p.tv == null ? " dim" : ""), text: won(p.tv) }),
+        h("td", { class: "num" + (p.stb == null ? " dim" : ""), text: won(p.stb) }),
+        h("td", { class: "num", text: won(p.monthly) }),
+        h("td", { class: "num" + (p.bundle == null ? " dim" : ""), text: won(p.bundle) }),
+        h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
+        giftParts(p.gift)
+      ]);
+      ptb.appendChild(tr);
       ptbl.appendChild(ptb);
-      stepsEl.appendChild(fcStepBox(n++, "상품", "요금표와 동일한 상세 정보", [h("div", { class: "table-wrap" }, [ptbl])]));
+      stepsEl.appendChild(fcStepBox(n++, "상품", "선택하신 요금제", [h("div", { class: "table-wrap" }, [ptbl])]));
     }
     var prod = C.product;
     if (car && prod) {
@@ -1750,8 +1741,8 @@
       }
       stepsEl.appendChild(fcStepBox(n++, "결합", prod.bundle == null ? "이 상품은 결합금액이 없습니다" : "결합 시 월 " + won(prod.bundle) + "원",
         [h("div", { class: "fc-chips" }, [
-          fcChip("결합 안 함", !C.bundle, function () { C.bundle = false; renderFeeCalcView(); }),
-          fcChip("결합함", C.bundle, function () { C.bundle = true; renderFeeCalcView(); }, prod.bundle == null)
+          fcChip("결합하지않음(타통신사)", !C.bundle, function () { C.bundle = false; renderFeeCalcView(); }),
+          fcChip("결합 안내완료", C.bundle, function () { C.bundle = true; renderFeeCalcView(); }, prod.bundle == null)
         ])]));
       var deds = fcDeductions(car);
       if (deds.length) {
@@ -1850,23 +1841,23 @@
   function feeCalcQuoteData(NET, SIM, C) {
     function carrierObj() { return C.carrier == null ? null : NET[C.ch].carriers[C.carrier]; }
     var car = carrierObj(), prod = C.product, r = computeFeeCalc(NET, SIM, C);
-    var monthly = "";
-    if (r.simLines.length && r.lines.length) monthly = r.wired + r.simDisc;
-    else if (r.simLines.length) monthly = r.simDisc;
-    else if (r.lines.length) monthly = r.monthly;
+    var wiredMonthly = (car && prod && r.lines.length) ? r.wired : null;
+    var simMonthly = r.simLines.length ? r.simDisc : null;
     var giftStr = "";
-    if (r.giftNet != null || r.giftExtraTv || C.sims.length) {
-      var tot = (r.giftNet || 0) + r.giftExtraTv + r.giftSim - r.ded;
-      giftStr = manWon(tot) + (r.giftNetCash != null ? " (현금 " + manWon(r.giftNetCash + r.giftExtraTv + r.giftSim - r.ded) + ")" : "");
+    if (r.giftNet != null || r.giftExtraTv) {
+      var totWired = (r.giftNet || 0) + r.giftExtraTv - r.ded;
+      giftStr = manWon(totWired) + (r.giftNetCash != null ? " (현금 " + manWon(r.giftNetCash + r.giftExtraTv - r.ded) + ")" : "");
       if (r.giftParts && r.giftParts.length) giftStr += " · " + r.giftParts.map(function (p) { return p[0] + " " + p[1]; }).join(" + ");
       if (r.giftExtraTv) giftStr += " (추가 TV " + C.extraTv + "대 +" + manWon(r.giftExtraTv) + " 포함)";
     }
+    if (C.sims.length) giftStr += (giftStr ? " + " : "") + "유심 " + C.sims.length + "회선 사은품 " + manWon(r.giftSim);
     return {
       counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
       ssn: "", avail: "", address: "",
       carrier: car ? car.name : "", product: prod ? prod.name : "",
-      phonebundle: prod && prod.bundle != null ? won0(prod.bundle) : "",
-      monthly: won0(monthly), install: r.install != null ? won0(r.install) : "",
+      phonebundle: wiredMonthly != null ? won0(wiredMonthly) : "",
+      monthly: simMonthly != null ? won0(simMonthly) : "",
+      install: r.install != null ? won0(r.install) : "",
       autopay: "", giftaccount: "", email: "", gift: giftStr,
       prev: "", multiline: C.sims && C.sims.length ? C.sims.length + "회선" : "", note: ""
     };
@@ -1898,8 +1889,8 @@
     var fields = [
       ["상담원", data.counselor], ["고객명", data.customer], ["핸드폰 번호", data.phone], ["핸드폰 명의자", data.phoneowner],
       ["핸드폰 통신사", data.phonecarrier], ["주민 번호", data.ssn], ["가용 확인", data.avail], ["설치 주소", data.address],
-      ["가입할 통신사", data.carrier], ["가입할 상품명", data.product], ["핸드폰 결합", data.phonebundle],
-      ["월 요금", data.monthly], ["설치비", data.install], ["자동이체", data.autopay],
+      ["가입할 통신사", data.carrier], ["가입할 상품명", data.product], ["월요금", data.phonebundle],
+      ["유심요금제", data.monthly], ["설치비", data.install], ["자동이체", data.autopay],
       ["사은품은행/계좌번호", data.giftaccount], ["청구서 받을 이메일", data.email], ["사은품", data.gift],
       ["전 통신사/약정/위약금", data.prev], ["다회선", data.multiline], ["특이사항", data.note]
     ];
@@ -1987,8 +1978,7 @@
     }
     var reset = h("button", { type: "button", class: "btn", text: "처음부터" });
     reset.addEventListener("click", function () {
-      var key = state.topChannel;
-      feeCalcState[key] = { ch: 0, carrier: null, speed: null, product: null, extraTv: 0, bundle: false, simOpen: false, simCarrier: 0, simPlan: 0, sims: [], ded: {} };
+      C.extraTv = 0; C.bundle = false; C.simOpen = false; C.simCarrier = 0; C.simPlan = 0; C.sims = []; C.ded = {};
       renderFeeCalcView();
     });
     resultEl.appendChild(reset);
