@@ -2935,7 +2935,7 @@
     y += 24 * S + 18 * S;
     if (data.customer) y += 26 * S;
     y += 38 * S + 16 * S;
-    y += 4 * (40 * S) + 16 * S;
+    y += 5 * (40 * S) + 16 * S;
     y += 78 * S + 16 * S;
     if (giftPartsLines.length) y += giftPartsLines.length * (20 * S) + 10 * S;
     y += 4 * S + 14 * S;
@@ -2970,7 +2970,7 @@
     ctx.fillStyle = "#16202a"; ctx.font = "700 " + (14.5 * S) + "px " + FONT;
     ctx.fillText(data.carrier + " · " + data.product, PAD + 12 * S, cy + subH / 2 + 5 * S);
     cy += subH + 16 * S;
-    var rows = [["인터넷 요금", data.internet], ["TV 요금", data.tv], ["월 요금 합계", data.monthly], ["휴대폰결합금액", data.bundle]];
+    var rows = [["인터넷 요금", data.internet], ["TV 요금", data.tv], ["셋탑(임대료)", data.stb], ["월 요금 합계", data.monthly], ["휴대폰결합금액", data.bundle]];
     var rowH = 40 * S, tableTop = cy;
     rows.forEach(function (r, i) {
       var ry = tableTop + i * rowH;
@@ -3011,7 +3011,7 @@
     var btn = el("quoteSaveBtn");
     var data = {
       customer: el("q-customer").value.trim(), carrier: el("q-carrier").value, product: el("q-product").value,
-      internet: el("q-internet").value, tv: el("q-tv").value, monthly: el("q-monthly").value, bundle: el("q-bundle").value,
+      internet: el("q-internet").value, tv: el("q-tv").value, stb: el("q-stb").value, monthly: el("q-monthly").value, bundle: el("q-bundle").value,
       giftTotal: el("q-gifttotal").value, giftParts: el("q-giftparts").value.trim()
     };
     var oldText = btn.textContent; btn.disabled = true; btn.textContent = "저장 중...";
