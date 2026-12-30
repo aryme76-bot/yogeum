@@ -424,7 +424,6 @@
       <div id="quoteCalc" hidden></div>
       <div id="feeCalc" hidden></div>
       <div id="lgJyak" hidden></div>
-      <div id="lgCalc" hidden></div>
     </section>
 
     <!-- 수수료 확인 -->
@@ -1303,72 +1302,13 @@
 
   /* =============== 재약정(LG) =============== */
   var lgState = { view: "plan", built: false };
-  var lgCalcState = { speed: null, curIdx: null, optIdx: null };
   var LG_TERMS = [["y3", "3년약정"], ["y2", "2년약정"], ["y1", "1년약정"], ["none", "무약정"]];
   function lgWonStr(n) { return n == null ? "-" : won(n) + "원"; }
-  function lgCurGroup() { return LG_JYAK.changes.filter(function (g) { return g.speed === lgCalcState.speed; })[0] || null; }
   function openLgCalcForProduct(grp, rowIdx, optIdx) {
-    lgCalcState.speed = grp.speed;
-    lgCalcState.curIdx = rowIdx;
-    lgCalcState.optIdx = optIdx != null ? optIdx : (grp.rows[rowIdx].options.length === 1 ? 0 : null);
-    state.lgCalcMode = true;
-    renderRatesView();
-  }
-  function renderLgCalcSteps(stepsEl, grp, row) {
-    stepsEl.innerHTML = "";
-    if (row.options.length > 1) {
-      stepsEl.appendChild(fcStepBox(1, "재약정 상품", "인상요금 · 설치비 · 장비", [h("div", { class: "fc-plist" }, row.options.map(function (o, i) {
-        var b = h("button", { type: "button", class: "fc-popt", "aria-pressed": String(lgCalcState.optIdx === i) }, [
-          h("span", { class: "nm", text: o.to }),
-          h("span", { class: "amt", text: "+" + won(o.raise) + "원" }),
-          h("span", { class: "gift", text: o.install != null ? won(o.install) + "원" : "설치비 없음" }),
-          o.equip ? h("span", { class: "sub", text: o.equip }) : null
-        ]);
-        b.addEventListener("click", function () { lgCalcState.optIdx = i; renderLgCalcView(); });
-        return b;
-      }))]));
-    } else if (!row.options.length) {
-      stepsEl.appendChild(fcStepBox(1, "재약정 상품", null, [h("div", { class: "empty", text: "이미 최신 요금제라 재약정 시 변경되는 요금제가 없습니다." })]));
-    }
-  }
-  function renderLgCalcResult(resultEl, grp, row) {
-    resultEl.innerHTML = "";
-    var opt = lgCalcState.optIdx != null ? row.options[lgCalcState.optIdx] : null;
-    resultEl.appendChild(h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "사용중인 상품 (" + grp.speed + ")" }), h("div", { class: "fc-rrow" }, [h("span", { text: row.cur }), h("span", { text: lgWonStr(row.curFee) })])]));
-    if (opt) {
-      resultEl.appendChild(h("div", { class: "fc-rsec" }, [
-        h("div", { class: "lbl", text: "재약정 상품" }),
-        h("div", { class: "fc-rrow sum big" }, [h("span", { text: opt.to }), h("span", { text: lgWonStr(opt.newFee) })]),
-        h("div", { class: "fc-rrow" }, [h("span", { text: "인상요금" }), h("span", { text: "+" + won(opt.raise) + "원" })]),
-        h("div", { class: "fc-rrow" }, [h("span", { text: "설치비" }), h("span", { text: opt.install != null ? lgWonStr(opt.install) : "없음 (기존 장비 유지)" })])
-      ]));
-      if (opt.equip) resultEl.appendChild(h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "장비" }), h("div", { class: "fc-rnote", text: opt.equip })]));
-      var copy = h("button", { type: "button", class: "btn primary", text: "결과 복사" });
-      copy.addEventListener("click", function () { openLgQuoteDialog(grp, row, opt); });
-      resultEl.appendChild(copy);
-    } else if (!row.options.length) {
-      resultEl.appendChild(h("div", { class: "fc-rnote", text: "이미 최신 요금제라 재약정 대상이 없습니다." }));
-    } else {
-      resultEl.appendChild(h("div", { class: "empty", text: "재약정 상품을 선택하면 결과가 나옵니다." }));
-    }
-  }
-  function renderLgCalcView() {
-    var box = el("lgCalc");
-    var grp = lgCurGroup();
-    var row = grp && lgCalcState.curIdx != null ? grp.rows[lgCalcState.curIdx] : null;
-    if (!row) { box.innerHTML = ""; state.lgCalcMode = false; renderRatesView(); return; }
-    if (!box.querySelector("#lgCalcSteps")) {
-      box.innerHTML = "";
-      var backBtn = h("button", { type: "button", class: "btn small fc-back", text: "← 재약정요금제로 돌아가기" });
-      backBtn.addEventListener("click", function () { state.lgCalcMode = false; renderRatesView(); });
-      box.appendChild(backBtn);
-      var grid = h("div", { class: "fc-grid" });
-      grid.appendChild(h("div", { class: "fc-steps", id: "lgCalcSteps" }));
-      grid.appendChild(h("aside", { class: "fc-result", id: "lgCalcResult" }));
-      box.appendChild(grid);
-    }
-    renderLgCalcSteps(el("lgCalcSteps"), grp, row);
-    renderLgCalcResult(el("lgCalcResult"), grp, row);
+    var row = grp.rows[rowIdx];
+    var opt = row.options[optIdx];
+    if (!opt) return;
+    openLgQuoteDialog(grp, row, opt);
   }
   function openLgQuoteDialog(grp, row, opt) {
     el("lq-counselor").value = (state.profile && state.profile.name) || "";
@@ -1549,7 +1489,6 @@
   function renderRatesView() {
     renderTopChannelSeg();
     var isLgJyak = state.topChannel === "lg_jyak";
-    var isLgCalc = isLgJyak && state.lgCalcMode;
     var isQuoteCalc = state.topChannel === "multiline" || state.topChannel === "corp";
     var feeCalcEligible = (state.topChannel === "cpa" || state.topChannel === "oncall") && (state.topChannel !== "oncall" || state.rateMode === "normal");
     var isFeeCalc = feeCalcEligible && state.feeCalcMode;
@@ -1560,9 +1499,7 @@
     el("carriers").hidden = isQuoteCalc || isFeeCalc || isLgJyak;
     el("quoteCalc").hidden = !isQuoteCalc;
     el("feeCalc").hidden = !isFeeCalc;
-    el("lgJyak").hidden = !isLgJyak || isLgCalc;
-    el("lgCalc").hidden = !isLgCalc;
-    if (isLgCalc) { renderLgCalcView(); return; }
+    el("lgJyak").hidden = !isLgJyak;
     if (isLgJyak) { renderLgJyakView(); return; }
     if (isQuoteCalc) { renderQuoteCalcView(); return; }
     if (isFeeCalc) { renderFeeCalcView(); return; }
