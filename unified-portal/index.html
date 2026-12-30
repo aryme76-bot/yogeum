@@ -590,30 +590,17 @@
 <dialog class="sheet" id="quoteDialog">
   <form class="sheet-inner" id="quoteForm">
     <h2>고객용 견적서 만들기</h2>
-    <div class="field"><label>상담원</label><input id="q-counselor"></div>
     <div class="field"><label>고객명</label><input id="q-customer"></div>
+    <div class="field"><label>통신사</label><input id="q-carrier" readonly></div>
+    <div class="field"><label>상품명</label><input id="q-product" readonly></div>
     <div class="form-grid">
-      <div class="field"><label>핸드폰 번호</label><input id="q-phone"></div>
-      <div class="field"><label>핸드폰 명의자</label><input id="q-phoneowner"></div>
-      <div class="field"><label>핸드폰 통신사</label><input id="q-phonecarrier"></div>
-      <div class="field"><label>주민 번호</label><input id="q-ssn"></div>
+      <div class="field"><label>인터넷 요금(원)</label><input id="q-internet" type="number"></div>
+      <div class="field"><label>TV 요금(원)</label><input id="q-tv" type="number"></div>
+      <div class="field"><label>총 월요금(원)</label><input id="q-monthly" type="number"></div>
+      <div class="field"><label>결합금액(원)</label><input id="q-bundle" type="number"></div>
     </div>
-    <div class="field"><label>가용 확인</label><input id="q-avail"></div>
-    <div class="field"><label>설치 주소</label><input id="q-address"></div>
-    <div class="field"><label>가입할 통신사</label><input id="q-carrier" readonly></div>
-    <div class="field"><label>가입할 상품명</label><input id="q-product" readonly></div>
-    <div class="form-grid">
-      <div class="field"><label>핸드폰 결합(원)</label><input id="q-phonebundle" type="number"></div>
-      <div class="field"><label>월 요금(원)</label><input id="q-monthly" type="number"></div>
-      <div class="field"><label>설치비(원)</label><input id="q-install" type="number"></div>
-      <div class="field"><label>자동이체</label><input id="q-autopay"></div>
-    </div>
-    <div class="field"><label>사은품 은행/계좌번호</label><input id="q-giftaccount"></div>
-    <div class="field"><label>청구서 받을 이메일</label><input id="q-email"></div>
-    <div class="field"><label>사은품</label><input id="q-gift"></div>
-    <div class="field"><label>전 통신사/약정/위약금</label><input id="q-prev"></div>
-    <div class="field"><label>다회선</label><input id="q-multiline"></div>
-    <div class="field"><label>특이사항</label><textarea id="q-note"></textarea></div>
+    <div class="field"><label>총 사은품(만원)</label><input id="q-gifttotal" type="number"></div>
+    <div class="field"><label>사은품 구성</label><textarea id="q-giftparts"></textarea></div>
     <div class="sheet-actions">
       <button type="button" class="btn" id="quoteCancel">취소</button>
       <button type="submit" class="btn primary" id="quoteSaveBtn">이미지로 저장(JPG)</button>
@@ -2674,26 +2661,15 @@
 
   /* =============== 견적서(JPG) =============== */
   function openQuoteDialog(carrierName, product) {
-    el("q-counselor").value = (state.profile && state.profile.name) || "";
     el("q-customer").value = "";
-    el("q-phone").value = "";
-    el("q-phoneowner").value = "";
-    el("q-phonecarrier").value = "";
-    el("q-ssn").value = "";
-    el("q-avail").value = "";
-    el("q-address").value = "";
     el("q-carrier").value = carrierName;
     el("q-product").value = product.name;
-    el("q-phonebundle").value = product.bundle != null ? product.bundle : "";
+    el("q-internet").value = product.internet != null ? product.internet : "";
+    el("q-tv").value = product.tv != null ? product.tv : "";
     el("q-monthly").value = product.monthly != null ? product.monthly : "";
-    el("q-install").value = "";
-    el("q-autopay").value = "";
-    el("q-giftaccount").value = "";
-    el("q-email").value = "";
-    el("q-gift").value = (product.gift && product.gift.raw) ? product.gift.raw : (product.gift && product.gift.total != null ? product.gift.total + "만원" : "");
-    el("q-prev").value = "";
-    el("q-multiline").value = "";
-    el("q-note").value = "";
+    el("q-bundle").value = product.bundle != null ? product.bundle : "";
+    el("q-gifttotal").value = product.gift && product.gift.total != null ? product.gift.total : "";
+    el("q-giftparts").value = product.gift ? product.gift.raw : "";
     el("quoteDialog").showModal();
   }
   el("quoteCancel").addEventListener("click", function () { el("quoteDialog").close(); });
@@ -2732,24 +2708,23 @@
   }
   function renderQuoteCanvas(data) {
     var S = 2;
-    var W = 520 * S, PAD = 28 * S, contentW = W - PAD * 2;
+    var W = 480 * S, PAD = 28 * S, contentW = W - PAD * 2;
     var FONT = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
     var mctx = document.createElement("canvas").getContext("2d");
-    var fields = quoteFieldsFor(data);
-    mctx.font = "700 " + (13.5 * S) + "px " + FONT;
-    var labelW = 0;
-    fields.forEach(function (f) { labelW = Math.max(labelW, mctx.measureText("■ " + f[0] + " : ").width); });
-    labelW += 6 * S;
-    var valueW = Math.max(40 * S, contentW - labelW);
-    mctx.font = (13.5 * S) + "px " + FONT;
-    var lineH = 25 * S;
-    var rows = fields.map(function (f) {
-      var val = (f[1] == null) ? "" : String(f[1]);
-      var lines = val ? wrapLines(mctx, val, valueW) : [""];
-      return { label: f[0], lines: lines };
-    });
-    var y = PAD + 24 * S + 20 * S;
-    rows.forEach(function (r) { y += Math.max(1, r.lines.length) * lineH; });
+    mctx.font = (13 * S) + "px " + FONT;
+    var giftPartsLines = data.giftParts ? wrapLines(mctx, data.giftParts, contentW) : [];
+    mctx.font = (11 * S) + "px " + FONT;
+    var footText = "본 자료는 상담 시점 기준 참고용이며, 실제 적용 요금/사은품은 가입 시점 정책 및 심사 결과에 따라 달라질 수 있습니다.";
+    var footLines = wrapLines(mctx, footText, contentW);
+    var y = PAD;
+    y += 24 * S + 18 * S;
+    if (data.customer) y += 26 * S;
+    y += 38 * S + 16 * S;
+    y += 4 * (40 * S) + 16 * S;
+    y += 78 * S + 16 * S;
+    if (giftPartsLines.length) y += giftPartsLines.length * (20 * S) + 10 * S;
+    y += 4 * S + 14 * S;
+    y += footLines.length * (15 * S);
     y += PAD;
     var H = Math.ceil(y);
     var canvas = document.createElement("canvas");
@@ -2760,7 +2735,7 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#0d6b66";
     ctx.font = "900 " + (20 * S) + "px " + FONT;
-    ctx.fillText("가입 신청서", PAD, cy + 20 * S);
+    ctx.fillText("인터넷 · TV 요금 안내", PAD, cy + 20 * S);
     ctx.textAlign = "right";
     ctx.fillStyle = "#8b96a3";
     ctx.font = (12.5 * S) + "px " + FONT;
@@ -2768,28 +2743,61 @@
     cy += 24 * S;
     ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 3 * S;
     ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke();
-    cy += 20 * S;
+    cy += 18 * S;
     ctx.textAlign = "left";
-    rows.forEach(function (r) {
-      ctx.fillStyle = "#16202a"; ctx.font = "700 " + (13.5 * S) + "px " + FONT;
-      ctx.fillText("■ " + r.label + " : ", PAD, cy + 14 * S);
-      ctx.font = (13.5 * S) + "px " + FONT;
-      r.lines.forEach(function (line, i) { ctx.fillText(line, PAD + labelW, cy + 14 * S + i * lineH); });
-      cy += Math.max(1, r.lines.length) * lineH;
+    if (data.customer) {
+      ctx.fillStyle = "#16202a"; ctx.font = "800 " + (17 * S) + "px " + FONT;
+      ctx.fillText(data.customer + " 고객님", PAD, cy + 17 * S);
+      cy += 26 * S;
+    }
+    var subH = 38 * S;
+    ctx.fillStyle = "#eef2f5"; roundRectPath(ctx, PAD, cy, contentW, subH, 8 * S); ctx.fill();
+    ctx.fillStyle = "#16202a"; ctx.font = "700 " + (14.5 * S) + "px " + FONT;
+    ctx.fillText(data.carrier + " · " + data.product, PAD + 12 * S, cy + subH / 2 + 5 * S);
+    cy += subH + 16 * S;
+    var rows = [["인터넷 요금", data.internet], ["TV 요금", data.tv], ["월 요금 합계", data.monthly], ["결합금액", data.bundle]];
+    var rowH = 40 * S, tableTop = cy;
+    rows.forEach(function (r, i) {
+      var ry = tableTop + i * rowH;
+      if (i % 2 === 1) { ctx.fillStyle = "#f8fafb"; ctx.fillRect(PAD, ry, contentW, rowH); }
+      if (i > 0) { ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S; ctx.beginPath(); ctx.moveTo(PAD, ry); ctx.lineTo(PAD + contentW, ry); ctx.stroke(); }
+      ctx.fillStyle = "#5b6876"; ctx.font = (13.5 * S) + "px " + FONT; ctx.textAlign = "left";
+      ctx.fillText(r[0], PAD + 14 * S, ry + rowH / 2 + 5 * S);
+      ctx.fillStyle = "#16202a"; ctx.font = "700 " + (13.5 * S) + "px " + FONT; ctx.textAlign = "right";
+      var vtext = (r[1] === "" || r[1] == null) ? "-" : Number(r[1]).toLocaleString("ko-KR") + "원";
+      ctx.fillText(vtext, PAD + contentW - 14 * S, ry + rowH / 2 + 5 * S);
     });
+    ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S;
+    roundRectPath(ctx, PAD, tableTop, contentW, rowH * rows.length, 10 * S); ctx.stroke();
+    cy = tableTop + rowH * rows.length + 16 * S;
+    var giftBoxH = 78 * S;
+    ctx.fillStyle = "#e1f0ee"; roundRectPath(ctx, PAD, cy, contentW, giftBoxH, 10 * S); ctx.fill();
+    ctx.strokeStyle = "#0d6b66"; ctx.lineWidth = 1.5 * S; roundRectPath(ctx, PAD, cy, contentW, giftBoxH, 10 * S); ctx.stroke();
+    ctx.fillStyle = "#0d6b66"; ctx.font = "700 " + (12.5 * S) + "px " + FONT; ctx.textAlign = "left";
+    ctx.fillText("총 사은품", PAD + 16 * S, cy + 24 * S);
+    ctx.font = "900 " + (24 * S) + "px " + FONT;
+    ctx.fillText((data.giftTotal === "" || data.giftTotal == null) ? "-" : data.giftTotal + "만원", PAD + 16 * S, cy + 56 * S);
+    cy += giftBoxH + 16 * S;
+    if (giftPartsLines.length) {
+      ctx.fillStyle = "#16202a"; ctx.font = (13 * S) + "px " + FONT; ctx.textAlign = "left";
+      giftPartsLines.forEach(function (line, i) { ctx.fillText(line, PAD, cy + 14 * S + i * 20 * S); });
+      cy += giftPartsLines.length * 20 * S + 10 * S;
+    }
+    cy += 4 * S;
+    ctx.strokeStyle = "#d9dfe6"; ctx.lineWidth = 1 * S; ctx.setLineDash([4 * S, 4 * S]);
+    ctx.beginPath(); ctx.moveTo(PAD, cy); ctx.lineTo(W - PAD, cy); ctx.stroke(); ctx.setLineDash([]);
+    cy += 14 * S;
+    ctx.fillStyle = "#8b96a3"; ctx.font = (11 * S) + "px " + FONT; ctx.textAlign = "left";
+    footLines.forEach(function (line, i) { ctx.fillText(line, PAD, cy + 11 * S + i * 15 * S); });
     return canvas;
   }
   el("quoteForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var btn = el("quoteSaveBtn");
     var data = {
-      counselor: el("q-counselor").value.trim(), customer: el("q-customer").value.trim(),
-      phone: el("q-phone").value.trim(), phoneowner: el("q-phoneowner").value.trim(), phonecarrier: el("q-phonecarrier").value.trim(),
-      ssn: el("q-ssn").value.trim(), avail: el("q-avail").value.trim(), address: el("q-address").value.trim(),
-      carrier: el("q-carrier").value, product: el("q-product").value,
-      phonebundle: el("q-phonebundle").value, monthly: el("q-monthly").value, install: el("q-install").value,
-      autopay: el("q-autopay").value.trim(), giftaccount: el("q-giftaccount").value.trim(), email: el("q-email").value.trim(),
-      gift: el("q-gift").value.trim(), prev: el("q-prev").value.trim(), multiline: el("q-multiline").value.trim(), note: el("q-note").value.trim()
+      customer: el("q-customer").value.trim(), carrier: el("q-carrier").value, product: el("q-product").value,
+      internet: el("q-internet").value, tv: el("q-tv").value, monthly: el("q-monthly").value, bundle: el("q-bundle").value,
+      giftTotal: el("q-gifttotal").value, giftParts: el("q-giftparts").value.trim()
     };
     var oldText = btn.textContent; btn.disabled = true; btn.textContent = "저장 중...";
     try {
