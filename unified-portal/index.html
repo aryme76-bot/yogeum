@@ -1106,6 +1106,20 @@
     });
     return out;
   }
+  function pmEntriesFor(pmChannel) {
+    if (pmChannel === "cpa") {
+      return pmCarrierEntries(state.ratesCpa).map(function (e) { return Object.assign({ channelKey: "cpa" }, e); });
+    }
+    // 원콜: 메인 상품표는 CPA 요금표를 그대로 공유하므로, CPA의 메인(비유심) 채널만 노출해서 수정하면
+    // 원콜 요금표에도 그대로 반영되도록 한다.
+    var cpaCh = (state.ratesCpa && state.ratesCpa.channels) || [];
+    var mainChIdx = -1;
+    cpaCh.forEach(function (c, i) { if (mainChIdx === -1 && c.type !== "sim") mainChIdx = i; });
+    if (mainChIdx === -1) return [];
+    return pmCarrierEntries(state.ratesCpa)
+      .filter(function (e) { return e.chIdx === mainChIdx; })
+      .map(function (e) { return Object.assign({ channelKey: "cpa" }, e, { label: "원콜 · " + e.carrier.name }); });
+  }
   function pmBulkSave(channelKey, chIdx, carrierIdx, rows) {
     var data = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
     var newData = JSON.parse(JSON.stringify(data));
@@ -1141,8 +1155,7 @@
       seg.appendChild(b);
     });
     var host = el("pmList"); host.innerHTML = "";
-    var data = pmState.channel === "cpa" ? state.ratesCpa : state.ratesOncall;
-    var entries = pmCarrierEntries(data);
+    var entries = pmEntriesFor(pmState.channel);
     if (!entries.length) { host.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." })); return; }
     if (pmState.sel == null || pmState.sel >= entries.length) pmState.sel = 0;
 
@@ -1168,7 +1181,7 @@
       ? h("h2", null, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(entry.label)])
       : h("h2", { text: entry.label });
     var carrierToggleBtn = h("button", { type: "button", class: "btn small" + (entry.carrier.hidden ? "" : " warn"), text: entry.carrier.hidden ? "통신사 노출" : "통신사 비노출" });
-    carrierToggleBtn.addEventListener("click", function () { toggleCarrierHidden(pmState.channel, entry.chIdx, entry.carrierIdx); });
+    carrierToggleBtn.addEventListener("click", function () { toggleCarrierHidden(entry.channelKey, entry.chIdx, entry.carrierIdx); });
     sec.appendChild(h("div", { class: "carrier-head" }, [headTitle, h("div", { style: "display:flex;align-items:center;gap:10px;" }, [h("span", { text: entry.carrier.products.length + "종" }), carrierToggleBtn])]));
 
     if (pmState.mode === "bulk") {
@@ -1199,7 +1212,7 @@
           return { pIdx: inp.pIdx, internet: numOrNull(inp.internet.value), tv: numOrNull(inp.tv.value), stb: numOrNull(inp.stb.value), monthly: numOrNull(inp.monthly.value), bundle: numOrNull(inp.bundle.value), giftTotal: numOrNull(inp.gift.value), hidden: inp.hidden.checked };
         });
         saveBtn.disabled = true;
-        pmBulkSave(pmState.channel, entry.chIdx, entry.carrierIdx, rows).then(function (changed) {
+        pmBulkSave(entry.channelKey, entry.chIdx, entry.carrierIdx, rows).then(function (changed) {
           saveBtn.disabled = false;
           saveBtn.textContent = changed ? "저장 완료" : "변경 없음";
           setTimeout(function () { saveBtn.textContent = "전체 저장"; }, 1200);
@@ -1216,10 +1229,10 @@
           : h("td", { class: "l", text: p.name });
         var actions = h("td");
         var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
-        editBtn.addEventListener("click", function () { openEditDialog(pmState.channel, entry.chIdx, entry.carrierIdx, pIdx); });
+        editBtn.addEventListener("click", function () { openEditDialog(entry.channelKey, entry.chIdx, entry.carrierIdx, pIdx); });
         actions.appendChild(editBtn);
         var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
-        toggleBtn.addEventListener("click", function () { toggleProductHidden(pmState.channel, entry.chIdx, entry.carrierIdx, pIdx); });
+        toggleBtn.addEventListener("click", function () { toggleProductHidden(entry.channelKey, entry.chIdx, entry.carrierIdx, pIdx); });
         actions.appendChild(toggleBtn);
         tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, [
           nameCell,
