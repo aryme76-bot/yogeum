@@ -108,6 +108,8 @@
   table.rates tr.speed-group td { text-align: left; background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 13px; letter-spacing: .02em; padding: 7px 10px; border-top: 2px solid var(--line-strong); }
   table.rates tr.row-hidden { opacity: .55; }
   table.rates tr.row-hidden:hover { opacity: .85; }
+  table.rates td input[type="number"] { width: 84px; padding: 5px 7px; border: 1px solid var(--line-strong); border-radius: 6px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; }
+  table.rates td input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
   td.dim { color: var(--ink-3); }
   td.total { font-weight: 700; color: var(--accent); }
   td.parts { text-align: left; color: var(--ink-2); font-size: 12px; }
@@ -1060,49 +1062,138 @@
     }).catch(function (e) { alert("저장 실패: " + e.message); });
   }
 
-  var pmState = { channel: "cpa" };
+  var pmState = { channel: "cpa", sel: 0, mode: "individual" };
+  function pmCarrierEntries(data) {
+    var out = [];
+    (data && data.channels || []).forEach(function (ch, chIdx) {
+      (ch.carriers || []).forEach(function (c, carrierIdx) {
+        if (c.type === "sim" || !c.products) return;
+        out.push({ chIdx: chIdx, carrierIdx: carrierIdx, label: ch.name + " · " + c.name, carrier: c });
+      });
+    });
+    return out;
+  }
+  function pmBulkSave(channelKey, chIdx, carrierIdx, rows) {
+    var data = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
+    var newData = JSON.parse(JSON.stringify(data));
+    var products = newData.channels[chIdx].carriers[carrierIdx].products;
+    var diffs = [];
+    rows.forEach(function (row) {
+      var p = products[row.pIdx];
+      var before = JSON.parse(JSON.stringify(p));
+      p.internet = row.internet; p.tv = row.tv; p.stb = row.stb; p.monthly = row.monthly; p.bundle = row.bundle;
+      if (!p.gift) p.gift = { parts: [], tags: [] };
+      p.gift.total = row.giftTotal;
+      p.hidden = row.hidden;
+      diffLeaf(before, p, p.name, diffs);
+    });
+    if (!diffs.length) return Promise.resolve(false);
+    return db.collection("rates").doc(channelKey).set(newData).then(function () {
+      return db.collection("history").add({
+        ts: firebase.firestore.FieldValue.serverTimestamp(),
+        adminUid: state.uid, adminName: state.profile.name,
+        channel: channelKey + ":" + newData.channels[chIdx].name,
+        carrier: newData.channels[chIdx].carriers[carrierIdx].name,
+        product: "(전체 수정)",
+        diffs: diffs
+      });
+    }).then(function () { return true; });
+  }
   function renderProductManageView() {
     if (!state.profile || !hasPerm("priceEdit")) return;
     var seg = el("pmChannelSeg"); seg.innerHTML = "";
     [["cpa", "CPA"], ["oncall", "원콜"]].forEach(function (pair) {
       var b = h("button", { type: "button", "aria-pressed": String(pmState.channel === pair[0]), text: pair[1] });
-      b.addEventListener("click", function () { pmState.channel = pair[0]; renderProductManageView(); });
+      b.addEventListener("click", function () { pmState.channel = pair[0]; pmState.sel = 0; pmState.mode = "individual"; renderProductManageView(); });
       seg.appendChild(b);
     });
     var host = el("pmList"); host.innerHTML = "";
     var data = pmState.channel === "cpa" ? state.ratesCpa : state.ratesOncall;
-    if (!data || !data.channels || !data.channels.length) { host.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." })); return; }
-    data.channels.forEach(function (ch, chIdx) {
-      (ch.carriers || []).forEach(function (c, carrierIdx) {
-        if (c.type === "sim" || !c.products) return;
-        var sec = h("section", { class: "carrier" });
-        sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: ch.name + " · " + c.name }), h("span", { text: c.products.length + "종" })]));
-        var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "월요금" }), h("th", { text: "총 사은품" }), h("th", { text: "" })];
-        var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
-        var tb = h("tbody");
-        c.products.forEach(function (p, pIdx) {
-          var nameCell = p.hidden
-            ? h("td", { class: "l" }, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(p.name)])
-            : h("td", { class: "l", text: p.name });
-          var actions = h("td");
-          var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
-          editBtn.addEventListener("click", function () { openEditDialog(pmState.channel, chIdx, carrierIdx, pIdx); });
-          actions.appendChild(editBtn);
-          var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
-          toggleBtn.addEventListener("click", function () { toggleProductHidden(pmState.channel, chIdx, carrierIdx, pIdx); });
-          actions.appendChild(toggleBtn);
-          tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, [
-            nameCell,
-            h("td", { class: "num", text: won(p.monthly) }),
-            h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
-            actions
-          ]));
-        });
-        tbl.appendChild(tb);
-        sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
-        host.appendChild(sec);
-      });
+    var entries = pmCarrierEntries(data);
+    if (!entries.length) { host.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." })); return; }
+    if (pmState.sel == null || pmState.sel >= entries.length) pmState.sel = 0;
+
+    var carrierTabs = h("div", { class: "ctabs" });
+    entries.forEach(function (e, i) {
+      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(pmState.sel === i), text: e.label });
+      b.addEventListener("click", function () { pmState.sel = i; pmState.mode = "individual"; renderProductManageView(); });
+      carrierTabs.appendChild(b);
     });
+    host.appendChild(carrierTabs);
+
+    var entry = entries[pmState.sel];
+    var modeSeg = h("div", { class: "seg", style: "margin:12px 0;" });
+    [["individual", "개별 수정"], ["bulk", "전체 수정"]].forEach(function (pair) {
+      var b = h("button", { type: "button", "aria-pressed": String(pmState.mode === pair[0]), text: pair[1] });
+      b.addEventListener("click", function () { pmState.mode = pair[0]; renderProductManageView(); });
+      modeSeg.appendChild(b);
+    });
+    host.appendChild(modeSeg);
+
+    var sec = h("section", { class: "carrier" });
+    sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: entry.label }), h("span", { text: entry.carrier.products.length + "종" })]));
+
+    if (pmState.mode === "bulk") {
+      var ths2 = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", { text: "결합금액" }), h("th", { text: "사은품(만원)" }), h("th", { text: "노출" })];
+      var tbl2 = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths2)])]);
+      var tb2 = h("tbody");
+      var inputs = [];
+      entry.carrier.products.forEach(function (p, pIdx) {
+        var iInternet = h("input", { type: "number", value: p.internet == null ? "" : p.internet });
+        var iTv = h("input", { type: "number", value: p.tv == null ? "" : p.tv });
+        var iStb = h("input", { type: "number", value: p.stb == null ? "" : p.stb });
+        var iMonthly = h("input", { type: "number", value: p.monthly == null ? "" : p.monthly });
+        var iBundle = h("input", { type: "number", value: p.bundle == null ? "" : p.bundle });
+        var iGift = h("input", { type: "number", value: (p.gift && p.gift.total != null) ? p.gift.total : "" });
+        var cHidden = h("input", { type: "checkbox" }); cHidden.checked = !!p.hidden;
+        inputs.push({ pIdx: pIdx, internet: iInternet, tv: iTv, stb: iStb, monthly: iMonthly, bundle: iBundle, gift: iGift, hidden: cHidden });
+        tb2.appendChild(h("tr", null, [
+          h("td", { class: "l", text: p.name }),
+          h("td", null, [iInternet]), h("td", null, [iTv]), h("td", null, [iStb]), h("td", null, [iMonthly]), h("td", null, [iBundle]), h("td", null, [iGift]),
+          h("td", { style: "text-align:center" }, [cHidden])
+        ]));
+      });
+      tbl2.appendChild(tb2);
+      sec.appendChild(h("div", { class: "table-wrap" }, [tbl2]));
+      var saveBtn = h("button", { type: "button", class: "btn primary", style: "margin-top:10px", text: "전체 저장" });
+      saveBtn.addEventListener("click", function () {
+        var rows = inputs.map(function (inp) {
+          return { pIdx: inp.pIdx, internet: numOrNull(inp.internet.value), tv: numOrNull(inp.tv.value), stb: numOrNull(inp.stb.value), monthly: numOrNull(inp.monthly.value), bundle: numOrNull(inp.bundle.value), giftTotal: numOrNull(inp.gift.value), hidden: inp.hidden.checked };
+        });
+        saveBtn.disabled = true;
+        pmBulkSave(pmState.channel, entry.chIdx, entry.carrierIdx, rows).then(function (changed) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = changed ? "저장 완료" : "변경 없음";
+          setTimeout(function () { saveBtn.textContent = "전체 저장"; }, 1200);
+        }).catch(function (e) { saveBtn.disabled = false; alert("저장 실패: " + e.message); });
+      });
+      sec.appendChild(saveBtn);
+    } else {
+      var ths = [h("th", { class: "l", text: "상품" }), h("th", { text: "월요금" }), h("th", { text: "총 사은품" }), h("th", { text: "" })];
+      var tbl = h("table", { class: "rates" }, [h("thead", null, [h("tr", null, ths)])]);
+      var tb = h("tbody");
+      entry.carrier.products.forEach(function (p, pIdx) {
+        var nameCell = p.hidden
+          ? h("td", { class: "l" }, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(p.name)])
+          : h("td", { class: "l", text: p.name });
+        var actions = h("td");
+        var editBtn = h("button", { type: "button", class: "btn small", text: "수정" });
+        editBtn.addEventListener("click", function () { openEditDialog(pmState.channel, entry.chIdx, entry.carrierIdx, pIdx); });
+        actions.appendChild(editBtn);
+        var toggleBtn = h("button", { type: "button", class: "btn small" + (p.hidden ? "" : " warn"), style: "margin-left:6px", text: p.hidden ? "노출" : "비노출" });
+        toggleBtn.addEventListener("click", function () { toggleProductHidden(pmState.channel, entry.chIdx, entry.carrierIdx, pIdx); });
+        actions.appendChild(toggleBtn);
+        tb.appendChild(h("tr", { class: p.hidden ? "row-hidden" : "" }, [
+          nameCell,
+          h("td", { class: "num", text: won(p.monthly) }),
+          h("td", { class: "num total" }, [p.gift && p.gift.total != null ? String(p.gift.total) + "만" : "-"]),
+          actions
+        ]));
+      });
+      tbl.appendChild(tb);
+      sec.appendChild(h("div", { class: "table-wrap" }, [tbl]));
+    }
+    host.appendChild(sec);
   }
 
   function renderCarrierTable(channelKey, chIdx, carrierIdx, c, speedFilter) {
