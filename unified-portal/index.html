@@ -352,6 +352,32 @@
   table.grid td { padding: 8px 12px; border: 1px solid var(--line); vertical-align: top; }
   table.grid tr:first-child td { background: var(--head); font-weight: 600; color: var(--ink-2); font-size: 12px; }
   table.grid td:first-child { font-weight: 600; white-space: nowrap; }
+  /* =============== 휴대폰 화면 =============== */
+  @media screen and (max-width: 760px) {
+    .wrap { padding: 16px 10px 48px; }
+    header.top h1 { font-size: 18px; }
+    .app-shell { flex-direction: column; align-items: stretch; gap: 12px; }
+    .app-main { width: 100%; min-width: 0; }
+    /* 메뉴: 한 줄로 두고 옆으로 밀어서 선택 */
+    nav.side-nav { flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap; gap: 2px; width: 100%; padding: 6px; overflow-x: auto; position: static; }
+    nav.side-nav .brand-block, nav.side-nav .nav-group-title { display: none; }
+    nav.side-nav .nav-group { display: contents; }
+    nav.side-nav button { flex: 0 0 auto; }
+    .seg { max-width: 100%; overflow-x: auto; align-self: flex-start; }
+    .seg button { flex: 0 0 auto; white-space: nowrap; }
+    /* 요금표: 옆으로 밀어도 상품명은 고정 */
+    #carriers table.rates td.l, #feeCarriers table.rates td.l, #pmList table.rates td.l {
+      position: sticky; left: 0; z-index: 1; min-width: 130px; max-width: 150px; background: var(--surface); box-shadow: 1px 0 0 var(--line);
+    }
+    #carriers table.rates th.l, #feeCarriers table.rates th.l, #pmList table.rates th.l { position: sticky; left: 0; z-index: 2; }
+    .acct-row { grid-template-columns: 1fr 1fr; }
+    /* 요금계산기 · 멀티라인/기업 견적 */
+    .fc-grid { grid-template-columns: minmax(0, 1fr); }
+    .fc-grid > *, .fc-step { min-width: 0; }
+    .fc-simrow select { min-width: 0; max-width: 100%; }
+    #quoteCalc .table-wrap { overflow-x: auto; }
+    input, select, textarea { font-size: 16px !important; } /* 아이폰 입력 시 자동 확대 방지 */
+  }
 </style>
 </head>
 <body>
