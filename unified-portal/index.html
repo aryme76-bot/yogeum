@@ -1919,7 +1919,7 @@
     return {
       counselor: (state.profile && state.profile.name) || "", customer: "", phone: "", phoneowner: "", phonecarrier: "",
       ssn: "", avail: "", address: "",
-      carrier: car ? car.name : "", product: prod ? prod.name : "",
+      carrier: car ? car.name : "", product: prod ? prod.name + (C.extraTv > 0 ? " (추가 TV " + C.extraTv + "대)" : "") : "",
       phonebundle: wiredMonthly != null ? won0(wiredMonthly) + (bundleDiscount != null ? " (휴대폰 결합 할인 " + won0(bundleDiscount) + ")" : "") : "",
       monthly: simMonthly != null ? won0(simMonthly) : "",
       install: r.install != null ? won0(r.install) : "",
@@ -1976,8 +1976,10 @@
       name: prod.name + (C.extraTv > 0 ? " (추가 TV " + C.extraTv + "대)" : ""),
       internet: prod.internet,
       tv: prod.tv != null ? prod.tv + extraTvFee : (extraTvFee || null),
+      stb: prod.stb,
       monthly: r.monthly,
       bundle: prod.bundle != null ? prod.bundle + extraTvFee : null,
+      bundleDiscount: prod.bundleDiscount,
       gift: { total: giftTotal || null, raw: giftRaw }
     };
   }
