@@ -1076,6 +1076,24 @@
     }).catch(function (e) { alert("저장 실패: " + e.message); });
   }
 
+  function toggleCarrierHidden(channelKey, chIdx, carrierIdx) {
+    var data = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
+    var newData = JSON.parse(JSON.stringify(data));
+    var c = newData.channels[chIdx].carriers[carrierIdx];
+    var before = !!c.hidden;
+    c.hidden = !before;
+    db.collection("rates").doc(channelKey).set(newData).then(function () {
+      return db.collection("history").add({
+        ts: firebase.firestore.FieldValue.serverTimestamp(),
+        adminUid: state.uid, adminName: state.profile.name,
+        channel: channelKey + ":" + newData.channels[chIdx].name,
+        carrier: c.name,
+        product: "(통신사 노출 설정)",
+        diffs: [{ field: c.name + ".hidden", old: before, new: !before }]
+      });
+    }).catch(function (e) { alert("저장 실패: " + e.message); });
+  }
+
   var pmState = { channel: "cpa", sel: 0, mode: "individual" };
   function pmCarrierEntries(data) {
     var out = [];
@@ -1129,7 +1147,7 @@
 
     var carrierTabs = h("div", { class: "ctabs" });
     entries.forEach(function (e, i) {
-      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(pmState.sel === i), text: e.label });
+      var b = h("button", { type: "button", class: "ctab", "aria-pressed": String(pmState.sel === i), text: (e.carrier.hidden ? "[비노출] " : "") + e.label });
       b.addEventListener("click", function () { pmState.sel = i; pmState.mode = "individual"; renderProductManageView(); });
       carrierTabs.appendChild(b);
     });
@@ -1145,7 +1163,12 @@
     host.appendChild(modeSeg);
 
     var sec = h("section", { class: "carrier" });
-    sec.appendChild(h("div", { class: "carrier-head" }, [h("h2", { text: entry.label }), h("span", { text: entry.carrier.products.length + "종" })]));
+    var headTitle = entry.carrier.hidden
+      ? h("h2", null, [h("span", { class: "pill rejected", style: "margin-right:6px", text: "비노출" }), document.createTextNode(entry.label)])
+      : h("h2", { text: entry.label });
+    var carrierToggleBtn = h("button", { type: "button", class: "btn small" + (entry.carrier.hidden ? "" : " warn"), text: entry.carrier.hidden ? "통신사 노출" : "통신사 비노출" });
+    carrierToggleBtn.addEventListener("click", function () { toggleCarrierHidden(pmState.channel, entry.chIdx, entry.carrierIdx); });
+    sec.appendChild(h("div", { class: "carrier-head" }, [headTitle, h("div", { style: "display:flex;align-items:center;gap:10px;" }, [h("span", { text: entry.carrier.products.length + "종" }), carrierToggleBtn])]));
 
     if (pmState.mode === "bulk") {
       var ths2 = [h("th", { class: "l", text: "상품" }), h("th", { text: "인터넷" }), h("th", { text: "TV" }), h("th", { text: "셋탑" }), h("th", { text: "월요금" }), h("th", { text: "결합금액" }), h("th", { text: "사은품(만원)" }), h("th", { text: "노출" })];
@@ -1491,7 +1514,7 @@
     renderTopChannelSeg();
     var isLgJyak = state.topChannel === "lg_jyak";
     var isQuoteCalc = state.topChannel === "multiline" || state.topChannel === "corp";
-    var feeCalcEligible = (state.topChannel === "cpa" || state.topChannel === "oncall") && (state.topChannel !== "oncall" || state.rateMode === "normal");
+    var feeCalcEligible = state.topChannel === "cpa" || state.topChannel === "oncall";
     var isFeeCalc = feeCalcEligible && state.feeCalcMode;
     el("subChannelSeg").hidden = isQuoteCalc || isFeeCalc || isLgJyak;
     el("ctabs").hidden = isQuoteCalc || isFeeCalc || isLgJyak;
@@ -1553,11 +1576,11 @@
     // CPA/원콜/뽐뿌: "전체" 없이 통신사 로고를 직접 클릭해서 하나씩 보기
     ctabs.className = "ctabs carrier-picker";
     ctabs.appendChild(renderCarrierPicker(carriers));
-    var sel = (typeof state.ratesCarrier === "number" && carriers[state.ratesCarrier]) ? state.ratesCarrier : null;
+    var sel = (typeof state.ratesCarrier === "number" && carriers[state.ratesCarrier] && !carriers[state.ratesCarrier].hidden) ? state.ratesCarrier : null;
     if (sel == null) { el("speedsLive").hidden = true; return; }
     var c = carriers[sel];
     renderSpeedChips(el("speedsLive"), [c], state.ratesSpeed, function (speed) { state.ratesSpeed = speed; renderRatesView(); });
-    var channelKey = state.topChannel === "cpa" ? "cpa" : (state.rateMode === "normal" ? "oncall" : null);
+    var channelKey = state.topChannel === "cpa" ? "cpa" : "oncall";
     box.appendChild(renderCarrierTable(channelKey, state.subChannel, sel, c, state.ratesSpeed));
   }
 
@@ -1589,6 +1612,7 @@
   function renderCarrierPicker(carriers) {
     var wrap = h("div", { class: "carrier-cards" });
     carriers.forEach(function (c, i) {
+      if (c.hidden) return;
       var picked = state.ratesCarrier === i;
       var logoBtn = h("button", { type: "button", class: "clogo-btn" + (picked ? " on" : ""), "aria-pressed": String(picked) }, [carrierBadge(c.name), h("span", { class: "nm", text: shortName(c.name) })]);
       logoBtn.addEventListener("click", function () { state.ratesCarrier = picked ? null : i; state.ratesSpeed = "all"; renderRatesView(); });
@@ -1601,7 +1625,7 @@
   function openFeeCalcForProduct(channelKey, chIdx, carrierIdx, product) {
     state.topChannel = channelKey;
     state.feeCalcMode = true;
-    var doc = channelKey === "cpa" ? state.ratesCpa : state.ratesOncall;
+    var doc = currentChannelsObj();
     if (doc && doc.channels && doc.channels[chIdx]) {
       var targetKey = doc.channels[chIdx].key;
       var NET = doc.channels.filter(function (c) { return c.type !== "sim"; });
@@ -1626,7 +1650,7 @@
   function manWon(n) { return n == null ? "-" : Number(n).toLocaleString("ko-KR") + "만"; }
   function parseMan(text) { var m = /(\d+)\s*만/.exec(text || ""); return m ? Number(m[1]) : null; }
   function fcDeductions(c) {
-    if (!c) return [];
+    if (!c || !c.policy) return [];
     var out = [];
     (c.policy.notes || []).concat(c.policy.extra || []).forEach(function (t) {
       var m = /-\s*(\d+)\s*만\s*원?/.exec(t);
@@ -1661,7 +1685,7 @@
     return h("div", { class: "fc-step" }, [head].concat(children));
   }
 
-  function feeCalcRatesDoc() { return state.topChannel === "cpa" ? state.ratesCpa : state.ratesOncall; }
+  function feeCalcRatesDoc() { return currentChannelsObj(); }
   var feeCalcState = {};
   function feeCalcC() {
     var key = state.topChannel;
@@ -1718,7 +1742,7 @@
     }
     var prod = C.product;
     if (car && prod) {
-      var et = car.policy.extraTv;
+      var et = car.policy && car.policy.extraTv;
       if (prod.tv != null && et && et.monthly != null) {
         stepsEl.appendChild(fcStepBox(n++, "추가 TV", "대당 월 " + won(et.monthly) + "원" + (car.policy.extraTvLabel ? " · " + car.policy.extraTvLabel.replace("추가티비", "").trim() : ""),
           [h("div", { class: "fc-chips" }, [0, 1, 2].map(function (k) { return fcChip(k === 0 ? "없음" : k + "대", C.extraTv === k, function () { C.extraTv = k; renderFeeCalcView(); }); }))]));
@@ -1788,10 +1812,10 @@
       var base = C.bundle && prod.bundle != null ? prod.bundle : prod.monthly;
       r.lines.push([C.bundle && prod.bundle != null ? "인터넷+TV (결합)" : "인터넷+TV", base]);
       r.wired += base;
-      var et = car.policy.extraTv;
+      var et = car.policy && car.policy.extraTv;
       if (C.extraTv > 0 && et && et.monthly != null) { r.lines.push(["추가 TV " + C.extraTv + "대", et.monthly * C.extraTv]); r.wired += et.monthly * C.extraTv; }
       r.monthly = r.wired;
-      var ins = car.policy.install;
+      var ins = car.policy && car.policy.install;
       if (ins) {
         if (prod.tv == null) r.install = ins.single;
         else if (C.extraTv === 0) r.install = ins.it;
@@ -1806,7 +1830,7 @@
       r.giftNetCash = prod.gift && prod.gift.parts.length ? cash : null;
       r.giftParts = prod.gift ? prod.gift.parts : [];
       fcDeductions(car).forEach(function (d, i) { if (C.ded[i]) r.ded += d.man; });
-      (car.policy.extra || []).forEach(function (t) { if (!/-\s*\d+\s*만/.test(t)) r.notes.push(t); });
+      (car.policy && car.policy.extra || []).forEach(function (t) { if (!/-\s*\d+\s*만/.test(t)) r.notes.push(t); });
     }
     C.sims.forEach(function (ln, i) {
       var cc = SIM.carriers[ln.carrier], pl = cc.plans[ln.plan];
