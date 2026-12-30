@@ -183,13 +183,14 @@
   .qc-export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .fc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; margin-top: 4px; }
   .fc-back { margin-bottom: 12px; }
-  .carrier-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .clogo-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 12.5px; color: var(--ink); min-width: 76px; }
+  .carrier-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .clogo-btn { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 600; font-size: 13px; color: var(--ink-2); }
   .clogo-btn:hover { background: var(--row-alt); }
-  .clogo-btn.on, .clogo-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, #e1f0ee); }
-  .clogo-img { height: 30px; width: auto; max-width: 56px; object-fit: contain; }
-  .clogo-badge { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: -.02em; }
-  .ccalc-btn { white-space: nowrap; margin-left: 4px; align-self: center; }
+  .clogo-btn.on, .clogo-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .clogo-btn.on .clogo-img, .clogo-btn[aria-pressed="true"] .clogo-img { background: #fff; border-radius: 6px; padding: 1px 3px; }
+  .clogo-img { height: 18px; width: auto; max-width: 36px; object-fit: contain; }
+  .clogo-badge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; color: #fff; font-size: 9px; font-weight: 800; letter-spacing: -.02em; }
+  .ccalc-btn { white-space: nowrap; margin-left: 4px; }
   .fc-steps { display: flex; flex-direction: column; gap: 12px; }
   .fc-step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
   .fc-step h3 { font-size: 13px; font-weight: 700; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0; }
