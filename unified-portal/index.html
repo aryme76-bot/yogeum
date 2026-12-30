@@ -1974,7 +1974,6 @@
       if (r.ded) g.appendChild(h("div", { class: "fc-rrow minus" }, [h("span", { text: "차감" }), h("span", { text: "-" + manWon(r.ded) })]));
       var tot = (r.giftNet || 0) + r.giftExtraTv + r.giftSim - r.ded;
       g.appendChild(h("div", { class: "fc-rrow sum big" }, [h("span", { text: "총액" }), h("span", { text: manWon(tot) })]));
-      if (r.giftNetCash != null) g.appendChild(h("div", { class: "fc-rrow" }, [h("span", { text: "현금 기준" }), h("span", { text: manWon(r.giftNetCash + r.giftExtraTv + r.giftSim - r.ded) })]));
       resultEl.appendChild(g);
     }
     if (r.notes.length) resultEl.appendChild(h("div", { class: "fc-rsec" }, [h("div", { class: "lbl", text: "참고" })].concat(r.notes.map(function (t) { return h("div", { class: "fc-rnote", text: t }); }))));
