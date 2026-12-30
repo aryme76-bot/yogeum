@@ -717,7 +717,7 @@
   var state = {
     profile: null, uid: null,
     topChannel: "cpa", // "cpa" | "oncall"
-    rateMode: "normal", // oncall only: normal, m0, m1, m2, m3
+    rateMode: "m0", // oncall only: m0, m1, m2, m3
     ratesCpa: null, ratesOncall: null, ratesOncallMaturity: null, ratesMultiline: null, ratesCorp: null,
     mlCarrier: "kt", corpCarrier: "lg", quoteInputs: {},
     ratesCarrier: null, subChannel: 0, ratesSpeed: "all", feeCalcMode: false,
@@ -881,7 +881,7 @@
   }
   var rateModeSeg = el("rateModeSeg");
   var SHOW_OLD_MATURITY = false; /* 3~4개월 만기: 비공개 처리 (요청 시 true로 전환) */
-  var RATE_MODES = [["normal", "기본 요금제"], ["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]];
+  var RATE_MODES = [["m0", "1개월 만기"], ["m1", "2개월 만기"], ["m2", "3개월 만기"], ["m3", "4개월 만기"]];
   function renderRateModeSeg() {
     rateModeSeg.innerHTML = "";
     RATE_MODES.forEach(function (pair) {
@@ -980,10 +980,11 @@
 
   function currentChannelsObj() {
     if (state.topChannel === "cpa") return state.ratesCpa;
-    if (state.rateMode === "normal") return state.ratesOncall;
     var idx = { m0: 0, m1: 1, m2: 2, m3: 3 }[state.rateMode];
     if (!state.ratesOncallMaturity || !state.ratesOncallMaturity.channels) return null;
-    return { channels: [state.ratesOncallMaturity.channels[idx]].filter(Boolean), notices: state.ratesOncallMaturity.notices || [] };
+    var mainCh = state.ratesOncallMaturity.channels[idx];
+    var simChannels = ((state.ratesOncall && state.ratesOncall.channels) || []).filter(function (c) { return c.type === "sim"; });
+    return { channels: [mainCh].concat(simChannels).filter(Boolean), notices: state.ratesOncallMaturity.notices || [] };
   }
 
   function giftParts(g) {
@@ -1536,7 +1537,7 @@
       box.appendChild(h("div", { class: "empty", text: "아직 등록된 요금표 데이터가 없습니다." }));
       return;
     }
-    var applySubPerm = state.topChannel === "cpa" || (state.topChannel === "oncall" && state.rateMode === "normal");
+    var applySubPerm = state.topChannel === "cpa";
     var idxList = data.channels.map(function (_, i) { return i; });
     if (applySubPerm) idxList = idxList.filter(function (i) { return subChannelVisible(state.topChannel, data.channels[i].key); });
     if (!idxList.length) {
