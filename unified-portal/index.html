@@ -538,9 +538,13 @@
   function shortName(name) { return String(name).replace(/\s*\([\d\-]+\)\s*$/, ""); }
   function speedOf(name) {
     var m = /(\d+(?:\.\d+)?)\s*(M|G)(?![a-z])/i.exec(name);
-    if (!m) return { label: "기타", mbps: Infinity };
-    var n = parseFloat(m[1]); var unit = m[2].toUpperCase();
-    return { label: m[1] + unit, mbps: unit === "G" ? n * 1000 : n };
+    if (m) {
+      var n = parseFloat(m[1]); var unit = m[2].toUpperCase();
+      return { label: m[1] + unit, mbps: unit === "G" ? n * 1000 : n };
+    }
+    var m2 = /(\d{2,4})(?!\d)/.exec(name); // "광랜100", "와파500"처럼 단위(M/G) 표기가 빠진 경우 보정
+    if (m2) { var n2 = parseInt(m2[1], 10); return { label: n2 + "M", mbps: n2 }; }
+    return { label: "기타", mbps: Infinity };
   }
 
   var state = {
@@ -806,7 +810,7 @@
     if (state.rateMode === "normal") return state.ratesOncall;
     var idx = { m0: 0, m1: 1, m2: 2, m3: 3 }[state.rateMode];
     if (!state.ratesOncallMaturity || !state.ratesOncallMaturity.channels) return null;
-    return { channels: [state.ratesOncallMaturity.channels[idx]].filter(Boolean), notices: [] };
+    return { channels: [state.ratesOncallMaturity.channels[idx]].filter(Boolean), notices: state.ratesOncallMaturity.notices || [] };
   }
 
   function giftParts(g) {
