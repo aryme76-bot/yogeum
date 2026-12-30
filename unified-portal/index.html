@@ -317,11 +317,11 @@
     <h1>통신 운영 포털</h1>
     <div class="login-panels">
       <nav class="role-list" id="roleGrid">
-        <button type="button" class="role-item" data-role="상담사">상담사</button>
-        <button type="button" class="role-item" data-role="전산팀">전산팀</button>
-        <button type="button" class="role-item" data-role="영업(외부)">영업(외부)</button>
-        <button type="button" class="role-item" data-role="온라인">온라인</button>
-        <button type="button" class="role-item" data-role="관리자">관리자</button>
+        <button type="button" class="role-item" data-role="counselor">상담사</button>
+        <button type="button" class="role-item" data-role="itteam">전산팀</button>
+        <button type="button" class="role-item" data-role="sales">영업(외부)</button>
+        <button type="button" class="role-item" data-role="online">온라인</button>
+        <button type="button" class="role-item" data-role="admin">관리자</button>
       </nav>
       <div class="login-card">
         <input type="text" id="loginUser" placeholder="아이디" autocomplete="username">
@@ -464,9 +464,10 @@
     <div class="field"><label>권한</label>
       <select id="n-role">
         <option value="counselor">상담사</option>
-        <option value="sales">영업사원</option>
-        <option value="teamlead">팀장</option>
         <option value="itteam">전산팀</option>
+        <option value="sales">영업(외부)</option>
+        <option value="online">온라인</option>
+        <option value="teamlead">팀장</option>
         <option value="admin">관리자</option>
       </select>
     </div>
@@ -551,6 +552,7 @@
     accounts: [], requests: [], history: []
   };
 
+  var ROLE_LABELS = { counselor: "상담사", itteam: "전산팀", sales: "영업(외부)", online: "온라인", teamlead: "팀장", admin: "관리자" };
   function isAdmin() { return state.profile && state.profile.role === "admin"; }
   function isLeadOrAdmin() { return state.profile && (state.profile.role === "teamlead" || state.profile.role === "admin"); }
   function subChannelsFor(topChannel) {
@@ -595,15 +597,25 @@
   }
 
   /* =============== 로그인 =============== */
+  var selectedLoginRole = null;
+  var suppressNextLoginClear = false;
   function showLogin(msg) {
     el("loginWrap").hidden = false; el("app").hidden = true;
     el("loginErr").textContent = msg || "";
+  }
+  function signOutWithMessage(msg) {
+    showLogin(msg);
+    suppressNextLoginClear = true;
+    auth.signOut();
   }
   function showApp() { el("loginWrap").hidden = true; el("app").hidden = false; }
 
   document.querySelectorAll("#roleGrid .role-item").forEach(function (b) {
     b.addEventListener("click", function () {
-      document.querySelectorAll("#roleGrid .role-item").forEach(function (x) { x.classList.toggle("on", x === b); });
+      var already = b.classList.contains("on");
+      document.querySelectorAll("#roleGrid .role-item").forEach(function (x) { x.classList.remove("on"); });
+      selectedLoginRole = already ? null : b.dataset.role;
+      if (!already) b.classList.add("on");
       el("loginUser").focus();
     });
   });
@@ -619,11 +631,22 @@
   el("logoutBtn").addEventListener("click", function () { auth.signOut(); });
 
   auth.onAuthStateChanged(function (user) {
-    if (!user) { state.profile = null; showLogin(""); return; }
+    if (!user) {
+      state.profile = null;
+      if (suppressNextLoginClear) { suppressNextLoginClear = false; return; }
+      selectedLoginRole = null;
+      document.querySelectorAll("#roleGrid .role-item").forEach(function (x) { x.classList.remove("on"); });
+      showLogin("");
+      return;
+    }
     db.collection("profiles").doc(user.uid).get().then(function (snap) {
-      if (!snap.exists) { showLogin("계정 정보를 찾을 수 없습니다. 관리자에게 문의하세요."); auth.signOut(); return; }
+      if (!snap.exists) { signOutWithMessage("계정 정보를 찾을 수 없습니다. 관리자에게 문의하세요."); return; }
       var data = snap.data();
-      if (data.active === false) { showLogin("비활성화된 계정입니다. 관리자에게 문의하세요."); auth.signOut(); return; }
+      if (data.active === false) { signOutWithMessage("비활성화된 계정입니다. 관리자에게 문의하세요."); return; }
+      if (selectedLoginRole && data.role !== selectedLoginRole) {
+        signOutWithMessage("선택하신 역할(" + (ROLE_LABELS[selectedLoginRole] || selectedLoginRole) + ")과 이 계정의 실제 역할(" + (ROLE_LABELS[data.role] || data.role) + ")이 다릅니다. 올바른 역할을 선택해 주세요.");
+        return;
+      }
       state.profile = data; state.uid = user.uid;
       enterApp();
     }).catch(function () { showLogin("로그인 중 오류가 발생했습니다."); });
@@ -633,8 +656,7 @@
     showApp();
     el("whoName").textContent = state.profile.name || state.profile.username;
     el("whoTeam").textContent = state.profile.team ? "(" + state.profile.team + ")" : "";
-    var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" }[state.profile.role] || state.profile.role;
-    el("whoRole").textContent = roleLabel;
+    el("whoRole").textContent = ROLE_LABELS[state.profile.role] || state.profile.role;
     document.querySelectorAll("[data-perm]").forEach(function (b) { b.hidden = !hasPerm(b.dataset.perm); });
     var canSeeHistory = hasPerm("historyView") || hasPerm("priceEdit") || hasPerm("accountManage");
     el("navHistory").hidden = !canSeeHistory;
@@ -2270,7 +2292,7 @@
       renderAccounts();
     }).catch(function (e) { console.error(e); });
   }
-  var roleLabel = { counselor: "상담사", sales: "영업사원", teamlead: "팀장", itteam: "전산팀", admin: "관리자" };
+  var roleLabel = ROLE_LABELS;
   function renderAccounts() {
     var box = el("acctList"); box.innerHTML = "";
     if (!state.accounts.length) { box.appendChild(h("div", { class: "empty", text: "계정이 없습니다." })); return; }
